@@ -10,7 +10,7 @@ var urlAuthTokenKey = 'token';
 var editorIDKey = 'editorID';
 var authTokenKey = 'authToken';
 
-var authBaseURL = 'https://runs.io';
+var authBaseURL = 'https://navfit99-auth.runs.io';
 var authVerifyHandler = '/verify';
 var authLogoutHandler = '/logout';
 
