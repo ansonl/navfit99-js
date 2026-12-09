@@ -3,6 +3,7 @@ var reports = {}; //map
 var retrievedFolders = []; //array of IDs
 
 var pendingChanges = {};
+var initialFolderReportsLoaded = false;
 
 function disableMainUI() {
 	$('.action-btn').prop('disabled', true);
@@ -34,10 +35,35 @@ function createChangeID(scope, type, updatedObj) {
 	return 'scope' + scope + 'object' + objectKeyword;
 }
 
+function getMaskedReportSSN(reportMap) {
+	if (reportMap[reportSSNKey])
+		return 'XXX-XX-' + reportMap[reportSSNKey].substr(reportMap[reportSSNKey].length - 4);
+
+	return "No SSN";
+}
+
+function getReportTitleText(reportMap) {
+	return reportMap[reportRateKey] + ' ' + reportMap[reportNameKey];
+}
+
+function updateReportElement(reportMap) {
+	var reportElement = $('#report' + reportMap[reportIDKey]);
+
+	if (reportElement.length == 0)
+		return;
+
+	reportElement.find('.report-title').text(getReportTitleText(reportMap));
+	reportElement.find('.report-comment').text(getMaskedReportSSN(reportMap));
+}
+
 function reloadUIForFolderOrReport(object) {
 	if (object[folderIDKey] != null) { //update for Folder
 		loadFoldersFromServer();
-		loadReportsForFolderFromServer(object[folderIDKey], null);
+		if (pendingFolderCreateExists(object)) {
+			markFolderRetrieved(object[folderIDKey]);
+		} else {
+			loadReportsForFolderFromServer(object[folderIDKey], null);
+		}
 	} else if (object[reportIDKey] != null) {
 		var parentFolderID = parseInt(object[reportParentIDKey].split(" ")[1]);
 		loadReportsForFolderFromServer(parentFolderID, null);
@@ -48,7 +74,7 @@ function reloadUIForFolderOrReport(object) {
 	}
 }
 
-function logPendingChange(scope, type, updatedObj) {
+function logPendingChange(scope, type, updatedObj, refreshUI) {
 	var changeID = createChangeID(scope, type, updatedObj);
 
 	if (!pendingChanges[changeID])		
@@ -63,7 +89,11 @@ function logPendingChange(scope, type, updatedObj) {
 	$('#save-btn').prop('disabled', false);
 	$('#save-counter').show();
 	
-	reloadUIForFolderOrReport(updatedObj);
+	if (refreshUI !== false) {
+		reloadUIForFolderOrReport(updatedObj);
+	} else if (scope == EditScopeEnum.report && type != EditOpEnum.delete) {
+		updateReportElement(updatedObj);
+	}
 }
 
 function createNewFolderMap(parentID) {
@@ -86,22 +116,44 @@ function retrieveAllFolders(callback) {
 	//Get all folders' reports that have not been already retrieved. Need all reports to determine new reportID
 	var allFolderRetrieved = true;
 	for (var i = 0; i < folders.length; i++) {
-		var folderRetrieved = false;
-		for (var j = 0; j < retrievedFolders.length; j++) {
-			if (folders[i][folderIDKey] == retrievedFolders[j]) {
-				folderRetrieved = true;
-				break;
-			}
-		}
-
+		var folderID = folders[i][folderIDKey];
+		var folderRetrieved = folderReportsWereRetrieved(folderID);
+	
 		if (folderRetrieved == false) {
+			if (pendingFolderCreateExists(folders[i])) {
+				markFolderRetrieved(folderID);
+				continue;
+			}
+
 			allFolderRetrieved = false;
-			loadReportsForFolderFromServer(folders[i][folderIDKey], callback);
+			loadReportsForFolderFromServer(folderID, callback);
 		}
 	}
 
 	if (allFolderRetrieved)
 		callback();
+}
+
+function folderReportsWereRetrieved(folderID) {
+	for (var i = 0; i < retrievedFolders.length; i++) {
+		if (retrievedFolders[i] == folderID)
+			return true;
+	}
+	return false;
+}
+
+function markFolderRetrieved(folderID) {
+	if (!folderReportsWereRetrieved(folderID))
+		retrievedFolders.push(folderID);
+}
+
+function pendingFolderCreateExists(folderMap) {
+	var pendingFolderCreate = createChangeID(
+		EditScopeEnum.folder,
+		EditOpEnum.new,
+		folderMap
+	);
+	return pendingChanges[pendingFolderCreate] && pendingChanges[pendingFolderCreate][editOpKey] == EditOpEnum.new;
 }
 
 function createNewReportMap(parentID) {
@@ -281,10 +333,7 @@ function createFolderElement(folderMap) {
       element.click(function(e) {
       	e.stopPropagation();
 
-      	if ($('.folder-selected').length > 0)
-      		$('.folder-selected').removeClass('folder-selected');
-      	$('#folderTitle' + folderID).addClass('folder-selected');
-
+      selectFolderTitle(folderID);
       	loadReportsForFolderFromServer(folderID, null);
   		});
     })(folderMap[folderIDKey], title);
@@ -380,22 +429,16 @@ function createReportElement(reportMap) {
 			id: reportMap[reportIDKey],
 		});
 
-		var maskedSSN;
-		if (reportMap[reportSSNKey])
-			maskedSSN = 'XXX-XX-' + reportMap[reportSSNKey].substr(reportMap[reportSSNKey].length - 4);
-		else
-			maskedSSN = "No SSN";
-
 		//report title span
 		var title = jQuery('<span/>', {
 			class: 'report-title',
-			text: reportMap[reportRateKey] + ' ' + reportMap[reportNameKey],
+			text: getReportTitleText(reportMap),
 		});
 
 		//report comment span
 		var comment = jQuery('<span/>', {
 			class: 'report-comment',
-			text: maskedSSN 
+			text: getMaskedReportSSN(reportMap)
 		});
 
 		//report actions container
@@ -527,6 +570,8 @@ function processFolders(data) {
 
 		containingFolderInterior.append(singleFolderElement);
 	}
+
+	loadInitialFolderReportsIfNeeded();
 }
 
 function processReports(data) {
@@ -552,6 +597,38 @@ function processReports(data) {
 
 }
 
+function selectFolderTitle(folderID) {
+	if ($('.folder-selected').length > 0)
+		$('.folder-selected').removeClass('folder-selected');
+
+	$('#folderTitle' + folderID).addClass('folder-selected');
+}
+
+function getDefaultInitialFolderID() {
+	if (folders.length == 0)
+		return null;
+
+	for (var i = 0; i < folders.length; i++) {
+		if (folders[i][folderParentKey] == 0)
+			return folders[i][folderIDKey];
+	}
+
+	return folders[0][folderIDKey];
+}
+
+function loadInitialFolderReportsIfNeeded() {
+	if (initialFolderReportsLoaded)
+		return;
+
+	var folderID = getDefaultInitialFolderID();
+	if (folderID == null)
+		return;
+
+	initialFolderReportsLoaded = true;
+	selectFolderTitle(folderID);
+	loadReportsForFolderFromServer(folderID, null);
+}
+
 function loadFoldersFromServer() {
 	if (folders.length > 0) {
 		console.log('folders already loaded from server');
@@ -559,7 +636,7 @@ function loadFoldersFromServer() {
 		return;
 	}
 
-	loadData(getUrlParameter(fileUUIDKey), 1, null, null);
+	loadData(getFileUUID(), 1, null, null);
 }
 
 function loadReportsForFolderFromServer(folderID, callback) {
@@ -580,7 +657,7 @@ function loadReportsForFolderFromServer(folderID, callback) {
 		}
 	}
 
-	loadData(getUrlParameter(fileUUIDKey), 3, folderID, callback);
+	loadData(getFileUUID(), 3, folderID, callback);
 }
 
 /*
@@ -621,7 +698,7 @@ function loadData(fileUUID, type, typeData, callback) {
     				break;
     			case 3:
     				processReports(data['NavFitDatabase']);
-    				retrievedFolders.push(typeData);
+    				markFolderRetrieved(typeData);
     				break;
     			default:
     				console.log('Unknown type '+ type);
@@ -652,7 +729,7 @@ function loadData(fileUUID, type, typeData, callback) {
 }
 
 function executeNextChange(changeKeyArray) {
-	var currentKey = changeKeyArray.pop();
+	var currentKey = changeKeyArray.shift();
 
 	//If no more keys left, all changes have been processed
 	if (!currentKey) {
@@ -692,7 +769,7 @@ function executeNextChange(changeKeyArray) {
 	  data: {
 	  	'editorID': editorID,
     	'authToken': authToken,
-	  	'fileUUID': getUrlParameter(fileUUIDKey),
+      'fileUUID': getFileUUID(),
 	  	'editScope': parseInt(pendingChanges[currentKey][editScopeKey]) - 1,
 	  	'editOp': parseInt(pendingChanges[currentKey][editOpKey]),
 	  	'navfitNewData': pendingChanges[currentKey][newDataKey],
@@ -754,7 +831,7 @@ function executeDeleteNavFit() {
 	  data: {
 	  	'editorID': editorID,
     	'authToken': authToken,
-	  	'fileUUID': getUrlParameter(fileUUIDKey),
+      'fileUUID': getFileUUID(),
 	  	'editScope': EditScopeEnum.navfit - 1,
 	  	'editOp': EditOpEnum.delete,
 	  },
@@ -829,7 +906,7 @@ function showCurrentLocalNavFitJSON() {
 }
 
 $(document).ready(function() {
-	console.log(getUrlParameter(fileUUIDKey));
+	console.log(getFileUUID());
 
 	loadFoldersFromServer();
 
