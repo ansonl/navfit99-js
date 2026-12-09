@@ -1,26 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <title>file</title>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    </head>
-    <body>
-<!--
-    	<script type="text/javascript">
-    document.cookie = "keyA=valueA";
-    document.cookie = "keyB=valueB";
-    console.log(document.cookie);
-
-    	</script>
-    -->
-<form method="post" action="http://localhost:8000/file">
-	<p>localhost:8000/file</p>
-        <p>fileUUID<input type="text" name="fileUUID" /></p>
-        <p>editorID<input type="text" name="editorID" /></p>
-        <p>authToken<input type="text" name="authToken" /></p>
-        <p>type<input type="text" name="type" /></p>
-        <p>typeData<input type="text" name="typeData" /></p>
-        <br /> <input type="submit" value="Edit" />
+<head>
+    <meta charset="utf-8">
+    <title>Test /file</title>
+    <script defer src="manual-api.js"></script>
+</head>
+<body>
+    <h1>Test /file on localhost:8000</h1>
+    <form data-endpoint="/file">
+        <p><label>Local test token <input type="password" id="test-token" autocomplete="off"></label></p>
+        <p><label>fileUUID <input type="text" name="fileUUID"></label></p>
+        <p><label>type <input type="text" name="type"></label></p>
+        <p><label>typeData <input type="text" name="typeData"></label></p>
+        <button type="submit" disabled>Send request</button>
     </form>
-    </body>
+    <pre id="result" role="status"></pre>
+</body>
 </html>

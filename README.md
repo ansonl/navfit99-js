@@ -55,7 +55,7 @@ NAVFITOnline is currently a side project that I work on in my free time. If you 
 - **Encrypted NAVFIT data are stored on a publicly accessible Redis database.**
 - User authentication tokens are stored as [SHA256](https://csrc.nist.gov/csrc/media/publications/fips/180/4/final/documents/fips180-4-draft-aug2014.pdf) hashes.
 -  **Hashed user authentication tokens are stored on a publicly accessible Redis database.**
-- User authentication tokens are passed back to the browser as GET parameters. 
+- The login service returns a token in the URL fragment. The browser removes the fragment immediately, keeps the token in session storage, and sends it in the Authorization header. The frontend obtains the signed-in identity from the backend's `/me` endpoint.
 - Certificate revovation checking is turned off. 
 -  **The decision to use a publicly accessible database for storage was made to balance the cost of running the public demo server backend (navfit99-server) on Heroku.** As with all protected data, there is always the possibility of an exploit or brute force attack to decrypt data. 
 - Demo NAVFIT-server has a 1 week expiration for saved NAVFITs. Editing a NAVFIT will reset the expiration to be 1 week from the time of latest edit. 

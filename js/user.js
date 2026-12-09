@@ -1,6 +1,6 @@
-function processNavfitList(navfitList) {
+function processNavfitList(navfitList, identity) {
 	var filelistHeader = jQuery('<h2/>', {
-		text: 'NAVFITs for ' + getAuthStruct().editorID
+		text: 'NAVFITs for ' + identity.commonName
 	});
 
 	if (navfitList.length == 0) {
@@ -42,126 +42,54 @@ $('#filelist').empty();
 	}
 }
 
-function replaceFileListWithLogin() {
-	/*
-	$('#filelist').empty();
-	var filenameSpan = jQuery('<span/>', {
-		id: 'login-btn'
-	});
-	filenameSpan.text('Click to login with CAC / private key certificate.')
-
-	var loaderAspect = jQuery('<div/>', {
-		id: "login-loader-aspect"
-	});
-	var loader = jQuery('<div/>', {
-		id: "loader"
-	});
-	loaderAspect.append(loader);
-	filenameSpan.append(loaderAspect);
-
-	var filenameElement = jQuery('<button/>', {
-		class: 'btn btn-primary filelist-btn'
-	});
-
-	(function(element){
-    element.click(function(e) {
-    	$('#login-btn').prop('disabled', true)
-			$('#login-loader-aspect').show();
-    	document.location.replace(authBaseURL + authVerifyHandler);
-		});
-  })(filenameElement);
-  */
-
-  $('#filelist').empty();
-	var filenameSpan = jQuery('<span/>', {
-		id: 'login-button-link'
-	});
-	filenameSpan.text('Click to return to homepage.');
-
-	var loaderAspect = jQuery('<div/>', {
-		id: "login-loader-aspect"
-	});
-	var loader = jQuery('<div/>', {
-		id: "loader"
-	});
-	loaderAspect.append(loader);
-	filenameSpan.append(loaderAspect);
-
-	var filenameElement = jQuery('<button/>', {
-		class: 'btn btn-primary filelist-btn'
-	});
-
-	(function(element){
-    element.click(function(e) {
-    	$('#login-btn').prop('disabled', true)
-			$('#login-loader-aspect').show();
-    	document.location.replace('/');
-		});
-  })(filenameElement);
-
-	filenameElement.append(filenameSpan);
-	$('#filelist').append(filenameElement);
-
-	$('#logout-btn').text('Logged out');
-	$('#logout-btn').prop('disabled', true);
+function showLoginLink() {
+	$('#filelist').empty().append($('<a>').addClass('btn btn-primary')
+		.attr('href', authBaseURL + authVerifyHandler).text('Log in with CAC'));
+	$('#logout-btn').hide();
 }
 
-function loadEditorNavfitsFromServer(editorID, authToken, callback) {
+function loadEditorNavfitsFromServer(identity) {
 	$('#filelist-loader-aspect').show();
 
-  $.ajax({
-    url: backendBaseURL + backendEditorHandler,
+  backendRequest(backendEditorHandler, {
     type: 'POST',
-    data: {
-    	'editorID': editorID,
-    	'authToken': authToken
-    },
     cache: false,
     success: function(data, textStatus, jqXHR)
     {
     	console.log(data);
     	if (data['Status'] == 0) {
-    		processNavfitList(data['NavFitDatabase']);
+        processNavfitList(data['NavFitDatabase'], identity);
     	} else {
     		showErrorAlertWithText(data['StatusData']);
     	}
     },
     error: function(jqXHR, textStatus, errorThrown)
     {
-      showErrorAlertWithText('Authentication error. Session has timed out. Please relogin.');
-      replaceFileListWithLogin();
+      if (jqXHR.status === 401) showSessionError();
+      else showErrorAlertWithText('Could not load your NAVFIT list.');
     },
     complete(jqXHR, textStatus) {
-    	if (callback)
-    		callback();
 
     	$('#filelist-loader-aspect').hide();
     }
 	});
 }
 
-$(document).ready(function() {
-	var editorID;
-	var authToken;
-	var authStruct = getAuthStruct(false);
-	if (authStruct) {
-		editorID = authStruct.editorID;
-		authToken = authStruct.authToken;
-		setupLogoutButton(function() {
-			disableMainUI();
-			replaceFileListWithLogin();
-		});
-		loadEditorNavfitsFromServer(editorID, authToken);
-		enableMainUI();
-	} else {
-		enableMainUI();
-		replaceFileListWithLogin();
+$(document).ready(function() { loadSession(setupUserPage); });
+
+function setupUserPage(identity) {
+	if (!identity) {
+		showLoginLink();
+		return;
 	}
+	setupLogoutButton(identity, function() { document.location.replace('/'); });
+	loadEditorNavfitsFromServer(identity);
+	enableMainUI();
 
 	$('#edit-form').prop('action', frontendFileHandler);
   //$('#edit-submit-btn').on('click', editSubmitButtonClicked);
 
-	$('#import-form').prop('action', backendBaseURL + backendUploadHandler);
+	$('#upload-btn').click(uploadFile);
 	$('#import-btn').click(importButtonClicked);
 
   $('#file-input').change( function() {
@@ -173,4 +101,4 @@ $(document).ready(function() {
 
   $('#edit-close-btn').click(editCloseButtonClicked);
 	
-});
+}

@@ -2,6 +2,7 @@
 <html>
 <head>
 	<title>NAVFIT99</title>
+	<script type="text/javascript" src="js/constants.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link href="css/bootstrap.min.css" rel="stylesheet">
   <link href="css/font-awesome.min.css" rel="stylesheet">
@@ -14,7 +15,6 @@
 
 	<script type="text/javascript" src="js/jquery-3.2.1.min.js"></script>
 	<script type="text/javascript" src="js/bootstrap.min.js"></script>
-	<script type="text/javascript" src="js/constants.js"></script>
 	<script type="text/javascript" src="js/upload-navfit.js"></script>
 	<script type="text/javascript" src="js/new-navfit.js"></script>
 	<script type="text/javascript" src="js/sharedButtonSetup.js"></script>
@@ -61,10 +61,8 @@
 
 		<!-- Import elements -->
 		<div class="alert alert-info" id="import-alert" role="alert">
-			<form method="post" enctype="multipart/form-data" id="import-form">
-				<input id="file-input" type="file" name="file" size="60" />
-				<input type="submit" value="Upload" />
-			</form>
+			<input id="file-input" type="file" name="file" size="60" />
+			<button type="button" id="upload-btn">Upload</button>
 		</div>
 
 			<!-- Edit elements -->

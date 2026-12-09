@@ -13,22 +13,7 @@ function uploadFile() {
       console.log(key);
   });
 
-  var editorID;
-  var authToken;
-  var authStruct = getAuthStruct(true);
-  if (authStruct) {
-    editorID = authStruct.editorID;
-    authToken = authStruct.authToken;
-    data.append('editorID', editorID);
-    data.append('authToken', authToken);
-  }
-
-  
-
-
-
-  $.ajax({
-    url: backendBaseURL + backendUploadHandler,
+  backendRequest(backendUploadHandler, {
     type: 'POST',
     data: data,
     cache: false,

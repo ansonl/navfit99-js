@@ -3,13 +3,7 @@ var fileUUIDKey = 'fileUUID';
 var legacyFileUUIDKey = 'uuid';
 var authErrorKey = 'authError';
 
-//auth parameter names for auth server
-var urlEditorIDKey = 'user';
-var urlAuthTokenKey = 'token';
-
-//auth parameter names for navfit data server and js code
-var editorIDKey = 'editorID';
-var authTokenKey = 'authToken';
+var sessionTokenKey = 'token';
 
 var authBaseURL = 'https://navfit99-auth.runs.io';
 var authVerifyHandler = '/verify';
@@ -76,82 +70,82 @@ var EditOpEnum = {
 	delete : 3
 }
 
-function getAuthStruct(silent) {
-	var storedEditorID = getUrlParameter(urlEditorIDKey);
-	var storedAuthToken = getUrlParameter(urlAuthTokenKey);
+// Consume the login fragment synchronously, before starting any API requests.
+function consumeLoginCallback() {
+	var url = new URL(window.location.href);
+	sessionStorage.removeItem('user');
+	if (!url.pathname.endsWith('/user.html') || !url.hash) return true;
 
-	if (storedEditorID === undefined || storedAuthToken === undefined) {
-		storedEditorID = sessionStorage.getItem(urlEditorIDKey);
-		storedAuthToken = sessionStorage.getItem(urlAuthTokenKey);
-		if (storedEditorID == null || storedAuthToken == null) {
-			if (silent == false)
-				showErrorAlertWithText('You are not logged in. Any NAVFITS you edit will be public.');
-			return null;
-		}
-	} else {
-		sessionStorage.setItem(urlEditorIDKey, storedEditorID);
-		sessionStorage.setItem(urlAuthTokenKey, storedAuthToken);
+	var tokens = new URLSearchParams(url.hash.slice(1)).getAll('token');
+	url.hash = '';
+	window.history.replaceState(window.history.state, '', url.href);
+	if (tokens.length !== 1 || !/^[A-Za-z0-9._~+/-]+=*$/.test(tokens[0])) return false;
+	sessionStorage.setItem(sessionTokenKey, tokens[0]);
+	return true;
+}
 
-		var currentURL = new URL(document.location.href);
-		currentURL.searchParams.delete(urlEditorIDKey);
-		currentURL.searchParams.delete(urlAuthTokenKey);
-		document.location.replace(currentURL.toString());
+var validLoginCallback = consumeLoginCallback();
+
+function sessionHeaders() {
+	var token = sessionStorage.getItem(sessionTokenKey);
+	return token ? {Authorization: 'Bearer ' + token} : {};
+}
+
+function backendRequest(endpoint, options) {
+	return $.ajax(Object.assign({}, options, {
+		url: backendBaseURL + endpoint,
+		headers: sessionHeaders()
+	}));
+}
+
+function showSessionError() {
+	$('.disclaimer').hide();
+	showErrorAlertWithText('Your session could not be verified. ');
+	$('<a>').attr('href', authBaseURL + authVerifyHandler).text('Log in with CAC').appendTo('#error-text');
+}
+
+function loadSession(ready) {
+	if (!validLoginCallback) {
+		showSessionError();
+		return;
 	}
-
-	return {editorID: storedEditorID, authToken: storedAuthToken};
+	if (!sessionStorage.getItem(sessionTokenKey)) {
+		ready(null);
+		return;
+	}
+	backendRequest('/me', {
+		type: 'GET',
+		dataType: 'json',
+		cache: false,
+		success: function(identity) {
+			if (identity && typeof identity.commonName === 'string' && typeof identity.dodId === 'string') {
+				ready(identity);
+			} else {
+				showSessionError();
+			}
+		},
+		error: showSessionError
+	});
 }
 
-function checkAuthStruct(authStruct, callback) {
-	if (authStruct) {
-			$.ajax({
-	    url: backendBaseURL + backendEditorHandler,
-	    type: 'POST',
-	    data: {
-	    	'editorID': authStruct.editorID,
-	    	'authToken': authStruct.authToken
-	    },
-	    cache: false,
-	    success: function(data, textStatus, jqXHR)
-	    {
-	    	console.log(data);
-	    	if (data['Status'] == 0) {
-	    		if (callback)
-	      		callback(true);
-	    	} else {
-	    		if (callback)
-	      		callback(false);
-	    	}
-	    },
-	    error: function(jqXHR, textStatus, errorThrown)
-	    {
-	      if (callback)
-	      	callback(false);
-	    },
-	    complete(jqXHR, textStatus) {
-	    }
-		});
-		} else {
-			if (callback)
-				callback(false);
-		}
+async function downloadNavfit(fileUUID) {
+	var url = new URL(backendBaseURL + backendDownloadHandler);
+	url.searchParams.set(backendFileUUIDKey, fileUUID);
+	var response = await fetch(url, {headers: sessionHeaders(), cache: 'no-store'});
+	if (response.status === 401) throw new Error('Your session expired. Log in again to download.');
+	var contentType = response.headers.get('Content-Type') || '';
+	if (contentType.includes('application/json')) {
+		var error = await response.json();
+		throw new Error(error.StatusData || 'Could not download the NAVFIT.');
+	}
+	if (!response.ok) throw new Error('Could not download the NAVFIT (HTTP ' + response.status + ').');
+	return response.blob();
 }
 
-
-//https://stackoverflow.com/a/21903119/761902
-var getUrlParameter = function getUrlParameter(sParam) {
-    var sPageURL = decodeURIComponent(window.location.search.substring(1)),
-        sURLVariables = sPageURL.split('&'),
-        sParameterName,
-        i;
-
-    for (i = 0; i < sURLVariables.length; i++) {
-        sParameterName = sURLVariables[i].split('=');
-
-        if (sParameterName[0] === sParam) {
-            return sParameterName[1] === undefined ? true : sParameterName[1];
-        }
-    }
-};
+function getUrlParameter(name) {
+	var value = new URLSearchParams(window.location.search).get(name);
+	return value === null ? undefined : value;
+}
 
 function getFileUUID() {
 	var fileUUID = getUrlParameter(fileUUIDKey);

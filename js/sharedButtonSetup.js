@@ -33,86 +33,47 @@ function editCloseButtonClicked() {
 function logout(successCallback) {
 	$('#logout-loader-aspect').show();
 	$('#logout-btn').prop('disabled', true);
-
-	var editorID;
-	var authToken;
-	var authStruct = getAuthStruct();
-	if (authStruct) {
-		editorID = authStruct.editorID;
-		authToken = authStruct.authToken;
-	}
-
 	$.ajax({
-    url: authBaseURL + authLogoutHandler,
-    type: 'POST',
-    data: {
-    	'user': editorID,
-    	'token': authToken
-    },
-    cache: false,
-    success: function(data, textStatus, jqXHR)
-    {
-    	console.log(data);
-
-    	sessionStorage.clear();
-    	
-    	if (successCallback)
-    		successCallback();
-    },
-    error: function(jqXHR, textStatus, errorThrown)
-    {
-      showErrorAlertWithText(textStatus);
-      $('#logout-btn').prop('disabled', false);
-    },
-    complete(jqXHR, textStatus) {
-    	$('#logout-loader-aspect').hide();
-    }
+		url: authBaseURL + authLogoutHandler,
+		type: 'POST',
+		headers: sessionHeaders(),
+		success: loggedOut,
+		error: function(xhr) {
+			if (xhr.status === 401) {
+				loggedOut();
+			} else {
+				showErrorAlertWithText('Logout failed. Please try again.');
+				$('#logout-btn').prop('disabled', false);
+			}
+		},
+		complete: function() { $('#logout-loader-aspect').hide(); }
 	});
+
+	function loggedOut() {
+		sessionStorage.removeItem(sessionTokenKey);
+		successCallback();
+	}
 }
 
-function setupLogoutButton(successCallback) {
-	var authStruct = getAuthStruct(true);
-	if (authStruct == null) {
-		$('#logout-btn').css('display', 'none');
-		return false;
+function setupLogoutButton(identity, successCallback) {
+	if (!identity) {
+		$('#logout-btn').hide();
+		return;
+	}
+	$('#logout-btn').append(document.createTextNode(' ' + identity.commonName))
+		.css('display', 'inline').prop('disabled', false)
+		.click(function() { logout(successCallback); });
+}
+
+function setupUserNavfitListButton(identity) {
+	var button = $('#user-btn').css('display', 'inline').prop('disabled', false);
+	if (identity) {
+		button.attr('title', 'NAVFITs for ' + identity.commonName);
 	} else {
-		$('#logout-btn').css('display', 'inline');
+		button.html('<span class="glyphicon glyphicon-home" aria-hidden="false"></span> NAVFIT99');
 	}
-
-	$('#logout-btn').html($('#logout-btn').html() + ' ' + authStruct.editorID);
-
-	$('#logout-btn').prop('disabled', false);
-
-	$('#logout-btn').click(function(e) {
-		logout(successCallback);
-	});
-
-	return true;
-}
-
-/*
- * Make user navfit list button visible and set correct title and click handler link.
- */
-function setupUserNavfitListButton() {
-	$('#user-btn').prop('disabled', false);
-	$('#user-btn').css('display', 'inline');
-
-	if (getAuthStruct(true) == null) {
-		$('#user-btn').empty();
-		$('#user-btn').html('<span class="glyphicon glyphicon glyphicon-home" aria-hidden="false"></span> NAVFIT99');
-
-	}
-
-	$('#user-btn').click(function(e) {
-		var editorID;
-		var authToken;
-		var authStruct = getAuthStruct(true);
-		if (authStruct) {
-			document.location.replace(frontendUserNavfitListHandler);
-		} else {
-			document.location.replace('/');
-		}
-		
+	button.click(function() {
+		document.location.replace(identity ? frontendUserNavfitListHandler : '/');
 	});
 }
 
@@ -126,36 +87,26 @@ function setupNavFitJSONButton() {
 	});
 }
 
-function createParamString(object) {
-	var paramString = '?';
-	for (var key in object) {
-		paramString += key + '=' + object[key] + '&';
-	}
-
-	paramString = paramString.substring(0, paramString.length - 1);
-
-	return paramString;
-}
-
 function setupExportButton() {
-	$('#export-btn').prop('disabled', false);
-
-	$('#export-btn').click(function(e) {
+	$('#export-btn').prop('disabled', false).click(async function() {
+		$('#export-btn').prop('disabled', true);
 		$('#export-loader-aspect').show();
-
-		var editorID;
-		var authToken;
-		var authStruct = getAuthStruct(false);
-		if (authStruct) {
-			editorID = authStruct.editorID;
-			authToken = authStruct.authToken;
-
-			document.location.assign(backendBaseURL + backendDownloadHandler + createParamString({'fileUUID' : getFileUUID(), 'editorID' : editorID, 'authToken' : authToken}));
-		} else {
-			document.location.assign(backendBaseURL + backendDownloadHandler + createParamString({'fileUUID' : getFileUUID()}));
+		try {
+			var file = await downloadNavfit(getFileUUID());
+			var objectURL = URL.createObjectURL(file);
+			var link = document.createElement('a');
+			link.href = objectURL;
+			link.download = 'NAVFIT.accdb';
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			setTimeout(function() { URL.revokeObjectURL(objectURL); }, 1000);
+		} catch (error) {
+			showErrorAlertWithText(error.message);
+		} finally {
+			$('#export-loader-aspect').hide();
+			$('#export-btn').prop('disabled', false);
 		}
-
-		$('#export-loader-aspect').hide();
 	});
 }
 

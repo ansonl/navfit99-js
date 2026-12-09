@@ -1,27 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <title>download</title>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    </head>
-    <body>
-<form method="post" action="http://localhost:8000/download">
-        <p>localhost:8000/download</p>
-        <p>editorID<input type="text" name="editorID" /></p>
-        <p>authToken<input type="text" name="authToken" /></p>
-        <p>fileUUID<input type="text" name="fileUUID" /></p>
-        <br />
-        <br /> <input type="submit" value="Upload" />
+<head>
+    <meta charset="utf-8">
+    <title>Test /download</title>
+    <script defer src="manual-api.js"></script>
+</head>
+<body>
+    <h1>Test /download on localhost:8000</h1>
+    <form data-endpoint="/download">
+        <p><label>Local test token <input type="password" id="test-token" autocomplete="off"></label></p>
+        <p><label>fileUUID <input type="text" name="fileUUID"></label></p>
+        <button type="submit" disabled>Send request</button>
     </form>
-
-
-    <form method="post" action="http://runs.io:8080/upload"
-        enctype="multipart/form-data">
-        <p>runs.io:8080/upload</p>
-        <p>editorID<input type="text" name="editorID" /></p>
-        <p>authToken<input type="text" name="authToken" /></p>
-        Select file to upload: <input type="file" name="file" size="60" /><br />
-        <br /> <input type="submit" value="Upload" />
-    </form>
-    </body>
+    <pre id="result" role="status"></pre>
+</body>
 </html>

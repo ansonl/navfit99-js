@@ -16,15 +16,14 @@ function loginButtonClicked() {
   document.location.assign(authBaseURL + authVerifyHandler);
 }
 
-function setupLoginLogoutUI() {
+function setupLoginLogoutUI(identity) {
   $('#login-btn').click(loginButtonClicked);
-  if (setupLogoutButton(function() {
-    document.location.reload();
-  })) {
-    $('#login-btn').css('display', 'none');
-    setupUserNavfitListButton();
+  setupLogoutButton(identity, function() { document.location.reload(); });
+  if (identity) {
+    $('#login-btn').hide();
+    setupUserNavfitListButton(identity);
   } else {
-    $('#user-btn').css('display', 'none');
+    $('#user-btn').hide();
     $('#login-btn').css('display', 'inline');
   }
 }
@@ -39,21 +38,16 @@ function checkForAuthError() {
       showErrorAlertWithText('Your certificate could not be verified. Select your DoD ID certificate. Restart browser to try again.');
       break;
     default:
-      console.log('Unknown autherror ' + autherror);
+      break;
   }
 }
 
-$(document).ready(function() {
-  checkAuthStruct(getAuthStruct(true), function(valid) {
-    if (!valid) {
-      sessionStorage.clear();
-      setupLoginLogoutUI();
-    }
-  });
+$(document).ready(function() { loadSession(setupHomePage); });
 
+function setupHomePage(identity) {
   setupDisclaimer(true);
 
-  $('#import-form').prop('action', backendBaseURL + backendUploadHandler);
+  $('#upload-btn').click(uploadFile);
   $('#edit-form').prop('action', frontendFileHandler);
   //$('#edit-form').on('submit', editFormSubmitted);
 
@@ -73,5 +67,6 @@ $(document).ready(function() {
 
   disableMainUI();
 
-  setupLoginLogoutUI();
-});
+  setupLoginLogoutUI(identity);
+  checkForAuthError();
+}

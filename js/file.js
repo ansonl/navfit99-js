@@ -669,20 +669,9 @@ function loadData(fileUUID, type, typeData, callback) {
 	*/
 	$('#content-loader-overlay').show();
 
-	var editorID;
-	var authToken;
-	var authStruct = getAuthStruct(false);
-	if (authStruct) {
-		editorID = authStruct.editorID;
-		authToken = authStruct.authToken;
-	}
-
-  $.ajax({
-    url: backendBaseURL + backendFileHandler,
+  backendRequest(backendFileHandler, {
     type: 'POST',
     data: {
-    	'editorID': editorID,
-    	'authToken': authToken,
     	'fileUUID': fileUUID,
     	'type': type,
     	'typeData': typeData
@@ -755,20 +744,9 @@ function executeNextChange(changeKeyArray) {
 		return;
 	}
 
-	var editorID;
-	var authToken;
-	var authStruct = getAuthStruct(true);
-	if (authStruct) {
-		editorID = authStruct.editorID;
-		authToken = authStruct.authToken;
-	}
-
-	$.ajax({
-	  url: backendBaseURL + backendEditHandler,
+	backendRequest(backendEditHandler, {
 	  type: 'POST',
 	  data: {
-	  	'editorID': editorID,
-    	'authToken': authToken,
       'fileUUID': getFileUUID(),
 	  	'editScope': parseInt(pendingChanges[currentKey][editScopeKey]) - 1,
 	  	'editOp': parseInt(pendingChanges[currentKey][editOpKey]),
@@ -817,20 +795,9 @@ function executeDeleteNavFit() {
 	disableMainUI();
 	$('#delete-loader-aspect').show();
 
-	var editorID;
-	var authToken;
-	var authStruct = getAuthStruct(true);
-	if (authStruct) {
-		editorID = authStruct.editorID;
-		authToken = authStruct.authToken;
-	}
-
-	$.ajax({
-	  url: backendBaseURL + backendEditHandler,
+	backendRequest(backendEditHandler, {
 	  type: 'POST',
 	  data: {
-	  	'editorID': editorID,
-    	'authToken': authToken,
       'fileUUID': getFileUUID(),
 	  	'editScope': EditScopeEnum.navfit - 1,
 	  	'editOp': EditOpEnum.delete,
@@ -844,7 +811,7 @@ function executeDeleteNavFit() {
 	  		$('#delete-loader-aspect').hide();
 	  		showSuccessAlertWithText(data['StatusData'] + ' Hang tight...');
 	  		
-	  		if (authStruct)
+			if (sessionStorage.getItem(sessionTokenKey))
 	  			document.location.replace(frontendUserNavfitListHandler);
 	  		else
 	  			document.location.replace('/');
@@ -905,12 +872,14 @@ function showCurrentLocalNavFitJSON() {
 	});
 }
 
-$(document).ready(function() {
+$(document).ready(function() { loadSession(setupFilePage); });
+
+function setupFilePage(identity) {
 	console.log(getFileUUID());
 
 	loadFoldersFromServer();
 
-	setupUserNavfitListButton();
+	setupUserNavfitListButton(identity);
 
 	setupNavFitJSONButton();
 
@@ -928,4 +897,4 @@ $(document).ready(function() {
 	$('#success-close-btn').click(successCloseButtonClicked);
 
 	$('#save-counter').text('0');
-});
+}

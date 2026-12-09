@@ -1,27 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <title>edit</title>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    </head>
-    <body>
-<!--
-    	<script type="text/javascript">
-    document.cookie = "keyA=valueA";
-    document.cookie = "keyB=valueB";
-    console.log(document.cookie);
-
-    	</script>
-    -->
-<form method="post" action="http://localhost:8000/edit">
-	<p>localhost:8000/edit</p>
-        <p>fileUUID<input type="text" name="fileUUID" /></p>
-        <p>editorID<input type="text" name="editorID" /></p>
-        <p>authToken<input type="text" name="authToken" /></p>
-        <p>navfitNewData<input type="text" name="navfitNewData" /></p>
-        <p>editScope<input type="text" name="editScope" /></p>
-        <p>editOp<input type="text" name="editOp" /></p>
-        <br /> <input type="submit" value="Edit" />
+<head>
+    <meta charset="utf-8">
+    <title>Test /edit</title>
+    <script defer src="manual-api.js"></script>
+</head>
+<body>
+    <h1>Test /edit on localhost:8000</h1>
+    <form data-endpoint="/edit">
+        <p><label>Local test token <input type="password" id="test-token" autocomplete="off"></label></p>
+        <p><label>fileUUID <input type="text" name="fileUUID"></label></p>
+        <p><label>navfitNewData <input type="text" name="navfitNewData"></label></p>
+        <p><label>editScope <input type="text" name="editScope"></label></p>
+        <p><label>editOp <input type="text" name="editOp"></label></p>
+        <button type="submit" disabled>Send request</button>
     </form>
-    </body>
+    <pre id="result" role="status"></pre>
+</body>
 </html>

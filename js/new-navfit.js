@@ -2,21 +2,8 @@ function newFileButtonClicked() {
 	disableMainUI();
 	$('#new-file-loader-aspect').show();
 
-  var editorID;
-  var authToken;
-  var authStruct = getAuthStruct(true);
-  if (authStruct) {
-    editorID = authStruct.editorID;
-    authToken = authStruct.authToken;
-  }
-
-  $.ajax({
-    url: backendBaseURL + backendNewFileHandler,
+  backendRequest(backendNewFileHandler, {
     type: 'POST',
-    data: {
-      'editorID': editorID,
-      'authToken': authToken,
-    },
     cache: false,
     success: function(data, textStatus, jqXHR)
     {
