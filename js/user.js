@@ -5,7 +5,7 @@ function processNavfitList(navfitList, identity) {
 
 	if (navfitList.length == 0) {
 		filelistHeader = jQuery('<h2/>', {
-			text: 'No NAVFITs for your user.'
+			text: 'No private NAVFITs for this CAC affiliation.'
 		});
 	}
 

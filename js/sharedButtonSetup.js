@@ -92,6 +92,7 @@ function setupExportButton() {
 		$('#export-btn').prop('disabled', true);
 		$('#export-loader-aspect').show();
 		try {
+			if (!await reviewPrintFolders()) return;
 			var file = await downloadNavfit(getFileUUID());
 			var objectURL = URL.createObjectURL(file);
 			var link = document.createElement('a');
@@ -105,7 +106,7 @@ function setupExportButton() {
 			showErrorAlertWithText(error.message);
 		} finally {
 			$('#export-loader-aspect').hide();
-			$('#export-btn').prop('disabled', false);
+			updateSaveButton();
 		}
 	});
 }

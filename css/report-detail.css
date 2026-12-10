@@ -26,4 +26,51 @@
 
 .field-block>label {
 	display: block; /* keep each radio button and label on separate line */
+}.report-page .metadata-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .8em 1.5em;
+}
+.report-page .report-field {
+	display: block;
+	margin: .5em 0;
+	font-weight: normal;
+}
+.report-field textarea, .report-field input, .report-field select {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+}
+.report-field textarea {
+	resize: vertical;
+}
+.report-page .field-block {
+	padding: .6em .85em;
+}
+.report-choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5em 1.2em;
+	margin: .5em 0;
+}
+.report-choices label, .rsca-history label {
+	font-weight: normal;
+}
+.report-guidance:empty {
+	display: none;
+}
+.report-guidance {
+	padding: .6em 2em;
+	background: #fff8df;
+}
+.rsca-history label, .rsca-history button {
+	display: block;
+	margin: .5em 0;
+}
+.report-field [aria-invalid=true] {
+	border: 2px solid #a62c25;
+}
+.report-page details > summary {
+	cursor: pointer;
 }

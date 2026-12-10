@@ -1,246 +1,157 @@
-function getReportFormatForReportID(reportID) {
-	console.log(reports[reportID]['ReportType']);
+const promotionCounts = {
+    SummarySP: 'Significant Problems', SummaryProg: 'Progressing', SummaryProm: 'Promotable',
+    SummaryMP: 'Must Promote', SummaryEP: 'Early Promote'
+};
 
-	if (reports[reportID]['ReportType'] == 'FitRep') {
-		return JSON.parse(fitrepFormat);
-	} else if (reports[reportID]['ReportType']  == 'Eval') {
-		return JSON.parse(evalFormat);
-	} else if (reports[reportID]['ReportType']  == 'Chief') {
-		return JSON.parse(chiefFormat);
-	}
+function reportField(block, spec, value) {
+    let input;
+    if (spec.type === 'select') {
+        input = $('<select>').append($('<option>').val('').text(''));
+        const options = spec.options.slice();
+        if (value != null && value !== '' && !options.includes(value)) options.push(value);
+        options.forEach(option => input.append($('<option>').val(option).text(option)));
+    } else if (spec.type === 'textarea') {
+        input = $('<textarea>').attr('rows', spec.lines || 3);
+    } else {
+        input = $('<input>').attr('type', spec.type || 'text');
+    }
+    for (const key of ['min','max','step','maxlength']) {
+        if (spec[key] != null) input.attr(key,spec[key]);
+    }
+    if (spec.readOnly) input.prop('readOnly',true);
+    if (/DN[123]$/.test(spec.key)) input.attr('maxlength',255);
+    input.attr({name:'block'+block.number,'data-field':spec.key,'aria-label':spec.label})
+        .addClass('report-input-element')
+        .val(spec.type === 'date' ? formDate(value) : value ?? '');
+    const label = $('<label>').addClass('report-field').text(spec.label).append(input);
+    if (spec.lines) {
+        input.attr('data-lines',spec.lines);
+        label.append($('<small>').addClass('line-status'));
+        showLineCount(input);
+    }
+    return label;
 }
 
-function appendRadioToElement(radioText, value, checked, enabled, element) {
-	var input = jQuery('<input/>', {
-		class: 'report-input-element',
-		'name': element.attr('id'),
-		type: 'radio',
-		value: value
-	});
-
-	if (checked)
-		input.prop('checked', true);
-
-	if (!enabled) {
-		input.prop('disabled', true);
-	}
-
-	var inputLabel = jQuery('<label/>', {
-		text: radioText
-	});
-
-	inputLabel.append(input);
-	element.append(inputLabel);
+function showLineCount(input) {
+    const limit = Number(input.attr('data-lines'));
+    if (!limit) return;
+    const count = input.val() ? input.val().split(/\r\n|\n|\r/).length : 0;
+    input.attr('aria-invalid',count > limit ? 'true' : 'false');
+    input.siblings('.line-status').text(count+' of '+limit+' explicit lines. Printed text may wrap.')
+        .toggleClass('text-danger',count > limit);
 }
 
-function appendRadiosToElement(radioTextArray, checkedValue, enabled, element) {
-
-	//values for radio buttons are 0 indexed in JS
-	for (var i = 0; i < radioTextArray.length; i++) {
-		appendRadioToElement(radioTextArray[i], i, checkedValue != null && checkedValue == i ? true : false, enabled, element);
-	}
+function gradeOptions(block, report) {
+    const choices = $('<div>').addClass('report-choices');
+    block.labels.forEach((label, index) => {
+        const field = block.keys.length === 1 ? block.keys[0] : block.keys[index];
+        const input = $('<input type="radio">').attr({name:'block'+block.number,'data-field':field})
+            .val(index).addClass('report-input-element')
+            .prop('checked', block.keys.length === 1
+                ? report[field] != null && Number(report[field]) === index : !!report[field]);
+        choices.append($('<label>').append(input,document.createTextNode(' '+label)));
+    });
+    return choices;
 }
 
-function appendSelectionOptionToElement(optionText, selected, element) {
-	var option = jQuery('<option/>', {
-		value: optionText,
-		text: optionText
-	});
-	element.append(option);
-
-	if (selected)
-		option.prop('selected', true);
+function renderReportBlock(block, report) {
+    const el = $('<section>').attr('id','block'+block.number).addClass('field-block col-sm-'+block.colWidth);
+    const description = block.description === 'larr' ? '' : block.description;
+    el.append($('<strong>').text(block.number+'. '+(description || '')));
+    if (block.type === 'metric') {
+        return el.append($('<div>').attr('data-score',block.metric));
+    }
+    if (block.type === 'trait') {
+        const chaplain = block.number === 39 && reportKind(report.ReportType) === 'FitRep' && roleIsChaplain(report);
+        const note = $('<p>').addClass('trait-description');
+        if (chaplain) {
+            note.text('Chaplain Corps — base block 39 solely on effectiveness in professional religious ministry under CHC standards.');
+        } else {
+            note.text(block.trait.description);
+        }
+        el.append(note,gradeOptions(block,report));
+        if (!chaplain) {
+            el.append($('<p>').addClass('grade-standard').text(block.trait.standards[report[block.trait.key]] || ''));
+            const details = $('<details>').append($('<summary>').text('Grade standards'));
+            for (const [grade, standard] of Object.entries(block.trait.standards)) {
+                details.append($('<p>').append($('<strong>').text(block.labels[grade]+' '),document.createTextNode(standard)));
+            }
+            el.append(details);
+        }
+        if (block.bullets) {
+            for (let i=1; i<=3; i++) {
+                const key = block.keys[0]+'DN'+i;
+                el.append(reportField(block,{key,label:'Performance comment '+i,type:'textarea',lines:2},report[key]));
+            }
+        }
+    } else if (block.type === 'parts') {
+        for (const part of block.parts) el.append(reportField(block,part,report[part.key]));
+    } else if (block.type === 'radio') {
+        el.append(gradeOptions(block,report));
+    } else if (block.type === 'checkbox') {
+        const key = block.keys[0];
+        el.append($('<label>').append($('<input type="checkbox">').addClass('report-input-element')
+            .attr({name:'block'+block.number,'data-field':key}).prop('checked',!!report[key]),
+            document.createTextNode(' '+(block.labels?.[0] || description || key))));
+    } else if (['selection','textbox','textarea'].includes(block.type)) {
+        block.keys.forEach((key,i) => {
+            const type = {selection:'select',textbox:'text',textarea:'textarea'}[block.type];
+            const label = block.type === 'selection' ? description : block.labels?.[i] || description || key;
+            el.append(reportField(block,{key,label,type,options:block.labels},report[key]));
+        });
+    }
+    if (block.afterMetric) el.append($('<span>').attr('data-score',block.afterMetric));
+    return el;
 }
 
-function appendSelectionOptionsToElement(optionTextArray, selectedOption, element) {
-	var selectInput = jQuery('<select/>', {
-		class: 'report-input-element',
-		'name': element.attr('id'),
-	});
-
-	appendSelectionOptionToElement(null, false, selectInput);
-
-	for (var i = 0; i < optionTextArray.length; i++) {
-		appendSelectionOptionToElement(optionTextArray[i], optionTextArray[i] == selectedOption ? true : false, selectInput);
-	}
-
-	element.append(selectInput);
+function combineReportFields(report, key) {
+    const compact = values => values.filter(Boolean).join(' ');
+    const name = (last, initials) => [last, compact(initials)].filter(Boolean).join(', ');
+    if (['LastName','FirstName','MI','Suffix'].includes(key)) {
+        return ['FullName',name(report.LastName,[report.FirstName,report.MI,report.Suffix])];
+    }
+    if (['RSLastName','RSFI','RSMI'].includes(key)) {
+        return ['ReportingSenior',name(report.RSLastName,[report.RSFI,report.RSMI])];
+    }
+    if (['CounselerLN','CounselerFI','CounselerMI'].includes(key)) {
+        return ['Counseler',name(report.CounselerLN,[report.CounselerFI,report.CounselerMI])];
+    }
+    if (['RSAddress1','RSAddress2','RSCity','RSState','RSZipCd','RSPhone','RSDSN'].includes(key)) {
+        const city = [report.RSCity,compact([report.RSState,report.RSZipCd])].filter(Boolean).join(', ');
+        return ['RSAddress',[report.RSAddress1,report.RSAddress2,city,report.RSPhone,report.RSDSN].filter(Boolean).join('\r\n')];
+    }
+    if (['RRSLastName','RRSFI','RRSMI','RRSGrade','RRSCommand','RRSUIC'].includes(key)) {
+        return ['RSInfo',compact([name(report.RRSLastName,[report.RRSFI,report.RRSMI]),report.RRSGrade,report.RRSCommand,report.RRSUIC])];
+    }
+    return null;
 }
 
-function appendTextInputToElement(value, placeholder, enabled, element) {
-	var textInput = jQuery('<input/>', {
-		class: 'report-input-element',
-		'name': element.attr('id'),
-		type: 'text',
-		'placeholder': placeholder,
-		value: value
-	});
-
-	if (!enabled) {
-		textInput.prop('disabled', true);
-	}
-
-	element.append(textInput);
-
-	return textInput;
-}
-
-function appendTextAreaToElement(value, placeholder, enabled, element) {
-	var textarea = jQuery('<textarea/>', {
-		class: 'report-input-element',
-		'name': element.attr('id'),
-		'placeholder': placeholder,
-	});
-
-	textarea.val(value);
-
-	textarea.css('width','100%');
-
-	if (!enabled) {
-		textarea.prop('disabled', true);
-	}
-
-	element.append(textarea);
-}
-
-function appendCheckboxToElement(checkboxText, checked, element) {
-	var input = jQuery('<input/>', {
-		class: 'report-input-element',
-		'name': element.attr('id'),
-		type: 'checkbox',
-	});
-
-	if (checked)
-		input.prop('checked', true);
-
-	var inputLabel = jQuery('<label/>', {
-		text: checkboxText
-	});
-
-	inputLabel.append(input);
-	element.append(inputLabel);
-}
-
-function appendNewBlockToElement(blockMap, reportID, element) {
-	var blockNumber = blockMap['number'] ? (blockMap['number'] + '. ') : '';
-	var blockDesc = blockMap['description'] ? (blockMap['description'] == 'larr' ? String.fromCharCode(0x2190) : blockMap['description']) : ''; //If desc = "larr", substitue left arrow symbol
-
-	var block = jQuery('<div/>', {
-		class: 'field-block col-sm-' + blockMap['colWidth'],
-		id: 'block' + blockMap['number'],
-		text: blockNumber + blockDesc 
-	});
-
-	//$('[name=block5]:checked').val()
-	if (blockMap['type'] == 'radio') {
-		var selectedRadio;
-
-		if (blockMap['keys'].length == 1) {
-			selectedRadio = reports[reportID][blockMap['keys'][0]];
-		} else {
-			for (var i = 0; i < blockMap['keys'].length; i++) {
-				if (reports[reportID][blockMap['keys'][i]] == true)
-					selectedRadio = i;
-			}
-		}
-
-		appendRadiosToElement(blockMap['labels'], selectedRadio, blockMap['disabled'] ? false : true, block);
-	}
-
-	//$('[name=block10]').is(':checked')
-	if (blockMap['type'] == 'checkbox') {
-		var existingValue = reports[reportID][blockMap['keys'][0]];
-		appendCheckboxToElement(blockMap['labels'] ? blockMap['labels'][0] : null, existingValue ? true : false, block);
-	}
-
-	//$('[name=block1]').val()
-	if (blockMap['type'] == 'textbox') {
-		for (var i = 0; i < blockMap['keys'].length; i++) {
-			var existingValue = reports[reportID][blockMap['keys'][i]];
-			appendTextInputToElement(existingValue, blockMap['placeholder'], blockMap['disabled'] ? false : true, block);
-		}
-	}
-
-	//$('[name=block1]').val()
-	if (blockMap['type'] == 'textarea') {
-		for (var i = 0; i < blockMap['keys'].length; i++) {
-			var existingValue = reports[reportID][blockMap['keys'][i]];
-			appendTextAreaToElement(existingValue, blockMap['placeholder'], blockMap['disabled'] ? false : true, block);
-		}			
-	}
-
-	//$('[name=block8]').val()
-	if (blockMap['type'] == 'selection') {
-		var existingValue = reports[reportID][blockMap['keys'][0]];
-		appendSelectionOptionsToElement(blockMap['labels'], existingValue, block);
-	}
-	
-	if (blockMap['type'] == null) {
-		//none
-	}
-
-	element.append(block);
-}
-
-function appendNewBlocksToElement(blockMapArray, reportID, element) {
-
-	for (var i = 0; i < blockMapArray.length; i++) {
-		appendNewBlockToElement(blockMapArray[i], reportID, element);
-	}
-}
-/*
- * Modify global report map variable and queue edit for saving to server.
- * Called from 'change' and 'input' handlers for report input elements.
- */
-function modifyReportMapAndLogPendingChange(reportID, inputElement) {
-	var format = getReportFormatForReportID(reportID);
-
-	var elementName = inputElement.attr('name');
-	var blockNumber = elementName.substring(5, elementName.length);
-	var blockKeys = format['blocks'][blockNumber]['keys'];
-
-	if (blockKeys.length == 1) { //one to one block value to access key relationship
-		if (inputElement.is('input[type=text]')) {
-			reports[reportID][blockKeys[0]] = inputElement.val();
-		} else if (inputElement.is('textarea')) {
-			reports[reportID][blockKeys[0]] = inputElement.val();
-		} else if (inputElement.is('input[type=checkbox]')) {
-			reports[reportID][blockKeys[0]] = inputElement.is(':checked') ? true : false;
-		} else if (inputElement.is('input[type=radio]')) {
-			reports[reportID][blockKeys[0]] = parseInt(inputElement.val()); //ratings for perf displayed range 0-5, access values 0-5
-		} else if (inputElement.is('select')) {
-			reports[reportID][blockKeys[0]] = inputElement.val();
-		} else {
-			console.log('Unknown input element block number' + blockNumber + ' element ' + inputElement);
-		}
-	} else { //many to many block values to access keys relationship
-		if (inputElement.is('input[type=text]')) {
-			var blockInputs = $('input[name=' + inputElement.attr('name'));
-			for (var i = 0; i < blockInputs.length; i++) {
-				if (inputElement[0] == blockInputs[i])
-					reports[reportID][blockKeys[i]] = inputElement.val();
-			}
-			
-		} else if (inputElement.is('textarea')) {
-			//unimplemented
-		} else if (inputElement.is('input[type=checkbox]')) {
-			//unimplemented
-		} else if (inputElement.is('input[type=radio]')) { //EX: fitrep block5
-			var selectedRadio = parseInt(inputElement.val(), 10);
-			for (var i = 0; i < blockKeys.length; i++) {
-				if (i == selectedRadio) {
-					reports[reportID][blockKeys[i]] = true;
-				} else {
-					reports[reportID][blockKeys[i]] = false;
-				}
-			}
-		} else {
-
-			console.log('Unknown input element block number' + blockNumber + ' element ' + inputElement);
-		}
-	}
-
-	
-
-	logPendingChange(EditScopeEnum.report, EditOpEnum.update, reports[reportID], false);
+function updateReportInput(input, report, layout) {
+    const key = input.attr('data-field');
+    const block = layout.blocks[input.attr('name').slice(5)];
+    if (input.is(':radio')) {
+        if (block.keys.length === 1) report[key] = Number(input.val());
+        else block.keys.forEach(field => { report[field] = field === key; });
+    } else if (input.is(':checkbox')) {
+        report[key] = input.is(':checked');
+    } else if (input.is('[type=number]')) {
+        if (!input[0].validity.valid) {
+            input.attr('aria-invalid','true');
+            input[0].reportValidity();
+            return false;
+        }
+        input.removeAttr('aria-invalid');
+        report[key] = input.val() === '' ? null : (Object.hasOwn(promotionCounts,key) ? input.val() : Number(input.val()));
+    } else {
+        report[key] = input.val() || null;
+    }
+    if (block.trait) input.closest('.field-block').find('.grade-standard').text(block.trait.standards[report[block.trait.key]] || '');
+    showLineCount(input);
+    const combined = combineReportFields(report,key);
+    if (combined) {
+        const [field,value] = combined;
+        report[field] = value || null;
+        input.closest('.report-page').find('[data-field="'+field+'"]').val(value);
+    }
+    return true;
 }

@@ -1,6 +1,9 @@
 var folders = []; //array
 var reports = {}; //map
-var retrievedFolders = []; //array of IDs
+var fileEdition;
+var summaryProfiles = [];
+var fileDigest;
+var saving = false;
 
 var pendingChanges = {};
 var initialFolderReportsLoaded = false;
@@ -43,7 +46,8 @@ function getMaskedReportSSN(reportMap) {
 }
 
 function getReportTitleText(reportMap) {
-	return reportMap[reportRateKey] + ' ' + reportMap[reportNameKey];
+	const name = reportMap.FullName || reportMap.Name || [reportMap.LastName, reportMap.FirstName].filter(Boolean).join(', ');
+	return [reportMap.Rate, name || ((reportMap.ReportType || 'Unspecified report') + ' ' + reportMap.ReportID)].filter(Boolean).join(' ');
 }
 
 function updateReportElement(reportMap) {
@@ -57,41 +61,37 @@ function updateReportElement(reportMap) {
 }
 
 function reloadUIForFolderOrReport(object) {
-	if (object[folderIDKey] != null) { //update for Folder
-		loadFoldersFromServer();
-		if (pendingFolderCreateExists(object)) {
-			markFolderRetrieved(object[folderIDKey]);
-		} else {
-			loadReportsForFolderFromServer(object[folderIDKey], null);
-		}
-	} else if (object[reportIDKey] != null) {
-		var parentFolderID = parseInt(object[reportParentIDKey].split(" ")[1]);
-		loadReportsForFolderFromServer(parentFolderID, null);
-		console.log(reports[object[reportIDKey]]);
+	if (object[folderIDKey] != null) {
+		processFolders(folders);
+		selectFolderTitle(object[folderIDKey]);
+		loadReportsForFolderFromServer(object[folderIDKey]);
+	} else if (object[reportIDKey] != null && reports[object[reportIDKey]]) {
+		var parent = reportFolderID(object[reportParentIDKey]);
+		selectFolderTitle(parent);
+		loadReportsForFolderFromServer(parent);
 		showReportDetail(object[reportIDKey]);
 	} else {
-		loadFoldersFromServer();
+		processFolders(folders);
 	}
 }
 
+function updateSaveButton() {
+	var count = Object.keys(pendingChanges).length;
+	$('#save-counter').text(count).toggle(count > 0);
+	$('#save-btn').prop('disabled', saving || !fileDigest || count === 0);
+	$('#export-btn').prop('disabled', saving || !fileDigest || count > 0)
+		.attr('title', count ? 'Save pending edits before exporting' : 'Export Access database');
+}
+
 function logPendingChange(scope, type, updatedObj, refreshUI) {
-	var changeID = createChangeID(scope, type, updatedObj);
-
-	if (!pendingChanges[changeID])		
-		$('#save-counter').text(parseInt($('#save-counter').text()) + 1);
-
-	pendingChanges[changeID] = {
-		'editScope': scope,
-		'editOp': type,
-		'navfitNewData': JSON.stringify(updatedObj)
-	};
-
-	$('#save-btn').prop('disabled', false);
-	$('#save-counter').show();
-	
+	var key = createChangeID(scope, type, updatedObj);
+	// A new object marks edits made while an earlier save is in flight.
+	pendingChanges[key] = {};
+	updateSaveButton();
+	if (type === EditOpEnum.delete) return;
 	if (refreshUI !== false) {
 		reloadUIForFolderOrReport(updatedObj);
-	} else if (scope == EditScopeEnum.report && type != EditOpEnum.delete) {
+	} else if (scope === EditScopeEnum.report) {
 		updateReportElement(updatedObj);
 	}
 }
@@ -101,10 +101,10 @@ function createNewFolderMap(parentID) {
 	var highestFolderID = 0;
 	for (var i = 0; i < folders.length; i++) {
 		if (folders[i][folderIDKey] > highestFolderID)
-			highestFolderID = folders[i][folderIDKey];
+			highestFolderID = Number(folders[i][folderIDKey]);
 	}
 
-	var newFolderMap = JSON.parse(blankFolderString);
+	var newFolderMap = fileEdition === 'v33.2' ? {AutoSummary:true} : JSON.parse(blankFolderString);
 	newFolderMap[folderParentKey] = parentID;
 	newFolderMap[folderIDKey] = highestFolderID + 1;
 	newFolderMap[folderNameKey] = "new folder";
@@ -112,126 +112,39 @@ function createNewFolderMap(parentID) {
 	return newFolderMap;	
 }
 
-function retrieveAllFolders(callback) {
-	//Get all folders' reports that have not been already retrieved. Need all reports to determine new reportID
-	var allFolderRetrieved = true;
-	for (var i = 0; i < folders.length; i++) {
-		var folderID = folders[i][folderIDKey];
-		var folderRetrieved = folderReportsWereRetrieved(folderID);
-	
-		if (folderRetrieved == false) {
-			if (pendingFolderCreateExists(folders[i])) {
-				markFolderRetrieved(folderID);
-				continue;
+
+
+function createNewReportMap(parentID, reportType = 'FitRep') {
+	const id = Object.values(reports).reduce((highest,row) => Math.max(highest,Number(row.ReportID)),0) + 1;
+	const report = fileEdition === 'v33.2' ? {} : JSON.parse(blankReportString);
+	Object.assign(report, {Parent:'a '+parentID, ReportID:id, ReportType:reportType, PromotionRecom:0});
+	for (const field of Object.keys(promotionCounts)) report[field] = null;
+	reports[id] = report;
+	logPendingChange(EditScopeEnum.report,EditOpEnum.new,report);
+	return report;
+}
+
+function deleteFolderTree(folderID) {
+	var ids = new Set([String(folderID)]);
+	var children = [folderID];
+	while (children.length) {
+		var parent = children.pop();
+		folders.forEach(function(folder) {
+			var id = String(folder.FolderID);
+			if (String(folder.Parent) === String(parent) && !ids.has(id)) {
+				ids.add(id);
+				children.push(folder.FolderID);
 			}
-
-			allFolderRetrieved = false;
-			loadReportsForFolderFromServer(folderID, callback);
-		}
+		});
 	}
-
-	if (allFolderRetrieved)
-		callback();
-}
-
-function folderReportsWereRetrieved(folderID) {
-	for (var i = 0; i < retrievedFolders.length; i++) {
-		if (retrievedFolders[i] == folderID)
-			return true;
-	}
-	return false;
-}
-
-function markFolderRetrieved(folderID) {
-	if (!folderReportsWereRetrieved(folderID))
-		retrievedFolders.push(folderID);
-}
-
-function pendingFolderCreateExists(folderMap) {
-	var pendingFolderCreate = createChangeID(
-		EditScopeEnum.folder,
-		EditOpEnum.new,
-		folderMap
-	);
-	return pendingChanges[pendingFolderCreate] && pendingChanges[pendingFolderCreate][editOpKey] == EditOpEnum.new;
-}
-
-function createNewReportMap(parentID) {
-
-	var computeNewReportMap = function() {
-		console.log('callback');
-		//create new report once all folder reports have been downloaded
-		if (folders.length == retrievedFolders.length) {
-
-			//find the highest folderID existing
-			var highestReportID = 0;
-
-			for (var j in reports) {
-				console.log(reports[j][reportIDKey]);
-				if (reports[j][reportIDKey] > highestReportID)
-					highestReportID = reports[j][reportIDKey];
-			}
-
-			console.log(highestReportID);
-
-			var newReportMap = JSON.parse(blankReportString);
-			newReportMap[reportParentIDKey] = 'a ' + parentID;
-			newReportMap[reportIDKey] = highestReportID + 1;
-			newReportMap[folderNameKey] = 'new report ' + newReportMap[reportIDKey];
-
-
-			reports[newReportMap[reportIDKey]] = newReportMap;
-
-    	var singleReportElement = createReportElement(newReportMap);
-
-			var containingInterior = $('#reports-container');
-			containingInterior.append(singleReportElement);
-
-    	logPendingChange(EditScopeEnum.report, EditOpEnum.new, newReportMap);
-
-    	if ($('.folder-selected').length > 0)
-    		$('.folder-selected').removeClass('folder-selected');
-    	$('folderTitle' + parentID).addClass('folder-selected');
-    	$('#reports-container').empty();
-    	loadReportsForFolderFromServer(parentID, null);
-		}
-	}
-
-	retrieveAllFolders(computeNewReportMap);
-}
-
-//Helper for getFolderChildIndicesFromArray()
-function directChildIndicesOfFolder(folderID) {
-	var directChildIndices = [];
-	for (var i = 0; i < folders.length; i++) {
-		if (folders[i][folderParentKey] == folderID) 
-			directChildIndices.push(i);
-	}
-	return directChildIndices;
-}
-
-//Helper for folder struct deletion
-function getFolderChildIndicesFromArray(folderID) {
-	var allChildIndices = [];
-
-	var directChildIndices = directChildIndicesOfFolder(folderID);
-	if (directChildIndices.length > 0) {
-		for (var i = 0; i < directChildIndices.length; i++) {
-			allChildIndices.push(directChildIndices[i]);
-		}
-		
-		for (var i = 0; i < directChildIndices.length; i++) {
-			var childChildIndices = getFolderChildIndicesFromArray(directChildIndices[i][folderIDKey]);
-			if (childChildIndices.length > 0)
-				for (var j = 0; j < childChildIndices.length; j++) {
-					allChildIndices.push(childChildIndices[j]);
-				}
-		}
-	}
-
-	console.log(allChildIndices);
-
-	return allChildIndices;
+	folders = folders.filter(function(folder) { return !ids.has(String(folder.FolderID)); });
+	Object.keys(reports).forEach(function(id) {
+		if (ids.has(String(reportFolderID(reports[id].Parent)))) delete reports[id];
+	});
+	logPendingChange(EditScopeEnum.folder, EditOpEnum.delete, {FolderID: folderID});
+	initialFolderReportsLoaded = false;
+	$('#detail-container, #reports-container').empty();
+	processFolders(folders);
 }
 
 function createFolderElement(folderMap) {
@@ -305,11 +218,15 @@ function createFolderElement(folderMap) {
 		});
 		elementAdd.html('<span class="glyphicon glyphicon-plus" aria-hidden="false"></span><span class="glyphicon glyphicon-folder-close" aria-hidden="false"></span> SubFolder');
 
-		//Add report to folder icon
-		var elementReportAdd = jQuery('<li/>', {
-			class: 'btn-primary'
+		const reportActions = [['FitRep','FITREP'], ['Eval','EVAL'], ['Chief','CHIEFEVAL']].map(([type,label]) => {
+			const button = $('<button type="button">').addClass('btn btn-link').text('New '+label);
+			button.on('click',function(event) {
+				event.stopPropagation();
+				actionsDropdownGroup.removeClass('open');
+				createNewReportMap(folderMap[folderIDKey],type);
+			});
+			return $('<li>').append(button);
 		});
-		elementReportAdd.html('<span class="glyphicon glyphicon-plus" aria-hidden="false"></span><span class="glyphicon glyphicon-list-alt" aria-hidden="false"></span> Report');
 
 		//Delete folder icon
 		var elementDelete = jQuery('<li/>', {
@@ -339,20 +256,7 @@ function createFolderElement(folderMap) {
     })(folderMap[folderIDKey], title);
     
 
-    //create add report element handler
-  	(function(parentID, element){
-      element.click(function(e) {
-
-      	e.stopPropagation();
-
-      	//create new report struct and add in callback
-      	createNewReportMap(parentID);
-      	
-      });
-  	})(folderMap[folderIDKey], elementReportAdd);
-
-
-		//create add sub folder element handler
+    //create add sub folder element handler
   	(function(parentID, element){
       element.click(function(e) {
       	e.stopPropagation();
@@ -374,38 +278,15 @@ function createFolderElement(folderMap) {
       element.click(function(e) {
       	e.stopPropagation();
 
-      	//Delete child folders from view
-      	var sortedChildIndices = getFolderChildIndicesFromArray(folderID).sort(function(a, b) {
-      		return a - b;
-      	});
-
-      	console.log(sortedChildIndices);
-
-      	for (var i = sortedChildIndices.length - 1; i >= 0; i--)
-      		folders.remove(sortedChildIndices[i]);
-
-      	//Delete the folder in question
-      	for (var i = 0; i < folders.length; i++) {
-      		if (folders[i][folderIDKey] == folderID) {
-
-      			logPendingChange(EditScopeEnum.folder, EditOpEnum.delete, folders[i]);
-
-      			folders.remove(i, i);
-      			break;
-      		}
-      	}
-
-      	//Delete div for folder in question
-      	containingDivToRemove.remove();
-
-      	console.log(folderID);
+			deleteFolderTree(folderID);
       });
   	})(folderMap[folderIDKey], elementDelete, singleFolderElement);
 
 		folderTopBar.append(collapseButton);
 		folderTopBar.append(title);
 
-		actionList.append(elementReportAdd, elementAdd, elementDelete);
+		reportActions.forEach(item => actionList.append(item));
+		actionList.append(elementAdd, elementDelete);
 		actionsDropdownGroup.append(actionsDropdownBtn);
 		actionsDropdownGroup.append(actionList);
 
@@ -499,9 +380,10 @@ function createReportElement(reportMap) {
 
       	showTextAreaAlertWithTextWithData(reports[reportID][reportNameKey] + ' JSON data: ', JSON.stringify(reports[reportID], null, 2));
 
-      	$('#textarea-save-btn').click(function(e) {
+			$('#textarea-save-btn').off('click').on('click', function(e) {
       		try {
       			var updatedReport = JSON.parse($('#textarea-data').val());
+					if (String(updatedReport.ReportID) !== String(reportID)) throw new Error('The report ID cannot be changed.');
       			reports[reportID] = updatedReport;
       			textAreaCloseButtonClicked();
 
@@ -520,10 +402,10 @@ function createReportElement(reportMap) {
       element.click(function(e) {
       	e.stopPropagation();
 
-      	var blankReportMap = JSON.parse(blankReportString);
-      	blankReportMap[reportIDKey] = reportID;
+			var removedReport = reports[reportID];
 
-      	logPendingChange(EditScopeEnum.report, EditOpEnum.delete, blankReportMap);
+			logPendingChange(EditScopeEnum.report, EditOpEnum.delete, removedReport);
+			$('#detail-container').empty();
 
       	delete reports[reportID];
 
@@ -557,45 +439,21 @@ function processFolders(data) {
 
 	$('#folders-container').empty();
 
-	for (var i = 0; i < data.length; i++) {
-		var folderMap = data[i];
-
-		var singleFolderElement = createFolderElement(folderMap);
-
-		var containingFolderInterior;
-		if (folderMap[folderParentKey] == 0)
-			containingFolderInterior = $('#folders-container');
-		else
-			containingFolderInterior = $('#folder' + folderMap[folderParentKey] + 'interior');
-
-		containingFolderInterior.append(singleFolderElement);
-	}
+	// Access row order does not guarantee that a parent precedes its children.
+	var elements = new Map(data.map(function(folder) {
+		return [String(folder.FolderID), createFolderElement(folder)];
+	}));
+	data.forEach(function(folder) {
+		var element = elements.get(String(folder.FolderID));
+		var parent = elements.get(String(folder.Parent));
+		var container = parent && parent !== element ? parent.find('#folder' + folder.Parent + 'interior') : $('#folders-container');
+		container.append(element);
+	});
 
 	loadInitialFolderReportsIfNeeded();
 }
 
-function processReports(data) {
-	var retrievedReports = data;
 
-	console.log(retrievedReports);
-
-	if (retrievedReports.length == 0) {
-		showWarnAlertWithTextWithLink('No reports in folder.', null);
-		setTimeout(warnCloseButtonClicked, 5000);
-	}
-
-	for (var i = 0; i < retrievedReports.length; i++) {
-		var reportMap = retrievedReports[i];
-
-		reports[reportMap[reportIDKey]] = reportMap;
-
-		var singleReportElement = createReportElement(reportMap);
-
-		var containingInterior = $('#reports-container');
-		containingInterior.append(singleReportElement);
-	}	
-
-}
 
 function selectFolderTitle(folderID) {
 	if ($('.folder-selected').length > 0)
@@ -629,166 +487,151 @@ function loadInitialFolderReportsIfNeeded() {
 	loadReportsForFolderFromServer(folderID, null);
 }
 
+function setFileData(data) {
+	if (!Array.isArray(data.folders) || !Array.isArray(data.reports) || !Array.isArray(data.summary)) {
+		throw new Error('Folders, reports and summary profiles must be arrays.');
+	}
+	if (data.edition !== 'legacy' && data.edition !== 'v33.2') throw new Error('Unknown NAVFIT edition.');
+	var indexed = Object.create(null);
+	data.reports.forEach(function(report) {
+		if (report.ReportID == null || indexed[report.ReportID]) throw new Error('Each report needs a unique ID.');
+		indexed[report.ReportID] = report;
+	});
+	fileEdition = data.edition;
+	folders = data.folders;
+	reports = indexed;
+	summaryProfiles = data.summary;
+	initialFolderReportsLoaded = false;
+	$('#reports-container, #detail-container').empty();
+	processFolders(folders);
+}
+
 function loadFoldersFromServer() {
-	if (folders.length > 0) {
-		console.log('folders already loaded from server');
+	if (fileEdition) {
 		processFolders(folders);
 		return;
 	}
-
-	loadData(getFileUUID(), 1, null, null);
-}
-
-function loadReportsForFolderFromServer(folderID, callback) {
-	$('#reports-container').empty();
-
-	for (var i = 0; i < retrievedFolders.length; i++) {
-		if (retrievedFolders[i] == folderID) {
-			console.log(folderID + ' already retrieved');
-			for (var j in reports) {
-				if (parseInt(reports[j][reportParentIDKey].split(" ")[1]) == folderID) {
-					var singleReportElement = createReportElement(reports[j]);
-
-					var containingInterior = $('#reports-container');
-					containingInterior.append(singleReportElement);
-				}
-			}
-			return;
-		}
-	}
-
-	loadData(getFileUUID(), 3, folderID, callback);
-}
-
-/*
- * Request navift, folder, report data from backend
- */
-function loadData(fileUUID, type, typeData, callback) {
-	/*
-	disableMainUI();
-	*/
 	$('#content-loader-overlay').show();
-
-  backendRequest(backendFileHandler, {
-    type: 'POST',
-    data: {
-    	'fileUUID': fileUUID,
-    	'type': type,
-    	'typeData': typeData
-    },
-    cache: false,
-    success: function(data, textStatus, jqXHR)
-    {
-    	console.log(data);
-    	if (data['Status'] == 0) {
-    		switch(type) {
-    			case 1:
-    				processFolders(data['NavFitDatabase']);
-    				break;
-    			case 3:
-    				processReports(data['NavFitDatabase']);
-    				markFolderRetrieved(typeData);
-    				break;
-    			default:
-    				console.log('Unknown type '+ type);
-    		}
-
-    	} else {
-    		enableMainUI();
-    		showErrorAlertWithText(data['StatusData']);
-    		$('#new-file-loader-aspect').hide();
-    	}
-    },
-    error: function(jqXHR, textStatus, errorThrown)
-    {
-      enableMainUI();
-      showErrorAlertWithText(textStatus);
-      $('#new-file-loader-aspect').hide();
-    },
-    complete(jqXHR, textStatus) {
-    	if (callback)
-    		callback();
-
-    	console.log(callback);
-
-    	$('#content-loader-overlay').hide();
-    }
-	});
-
+	backendRequest(backendFileHandler, {
+		type: 'POST',
+		data: {fileUUID: getFileUUID(), type: 0}
+	}).done(function(data) {
+		try {
+			if (data.Status !== 0 || !data.Digest) throw new Error(data.StatusData || 'Could not load the complete NAVFIT.');
+			setFileData(data.NavFitDatabase);
+			fileDigest = data.Digest;
+			updateSaveButton();
+		} catch (error) {
+			showErrorAlertWithText(error.message);
+		}
+	}).fail(function(xhr) {
+		showErrorAlertWithText(xhr.responseJSON && xhr.responseJSON.StatusData || 'Could not open the NAVFIT.');
+	}).always(function() { $('#content-loader-overlay').hide(); });
 }
 
-function executeNextChange(changeKeyArray) {
-	var currentKey = changeKeyArray.shift();
-
-	//If no more keys left, all changes have been processed
-	if (!currentKey) {
-		var keyCount = 0;
-		for (var key in pendingChanges) {
-			keyCount += 1;
+function loadReportsForFolderFromServer(folderID) {
+	var container = $('#reports-container').empty();
+	Object.values(reports).forEach(function(report) {
+		if (String(reportFolderID(report.Parent)) === String(folderID)) {
+			container.append(createReportElement(report));
 		}
+	});
+}
 
-		if (keyCount > 0) {
-			$('#save-btn').prop('disabled', false);
-			showErrorAlertWithText(keyCount + " changes were unable to sync with server. Please try saving pending changes again.");
-		} else {
-			$('#save-btn').prop('disabled', true);
-			$('#save-counter').hide();
-			$('#save-counter').text(0);
-			showSuccessAlertWithText("All changes synced to server.");
+function fileDataForSave() {
+	// Snapshot each row so edits made while this save is in flight stay local.
+	var rows = Object.values(reports).map(function(report) { return Object.assign({}, report); });
+	return {edition: fileEdition, folders: folders, reports: rows, summary: summaryProfiles};
+}
 
-			setTimeout(successCloseButtonClicked, 5000);
-		}
+function separatePrintGroups(folderID) {
+	var plan = ReportScoring.printGroups(reports, folders, fileEdition);
+	var moves = plan.moves.filter(function(move) {
+		return folderID == null || String(move.sourceFolderID) === String(folderID);
+	});
+	if (!moves.length) return;
+	var nextID = Math.max(0, ...folders.map(function(folder) { return Number(folder.FolderID); })) + 1;
+	moves.forEach(function(move) {
+		var parent = folders.find(function(folder) { return String(folder.FolderID) === String(move.sourceFolderID); });
+		var folder = Object.assign({}, parent, {Parent: parent.FolderID, FolderID: nextID++, FolderName: move.name});
+		folders.push(folder);
+		move.reportIDs.forEach(function(id) { reports[id].Parent = 'a ' + folder.FolderID; });
+	});
+	logPendingChange(EditScopeEnum.navfit, EditOpEnum.update, {}, false);
+	var selected = folderID == null ? moves[0].sourceFolderID : folderID;
+	processFolders(folders);
+	selectFolderTitle(selected);
+	loadReportsForFolderFromServer(selected);
+	$('#detail-container').empty();
+	showSuccessAlertWithText('Print groups separated. Save to include the new folders in your export.');
+}
 
-		$('#save-loader-aspect').hide();
-
-		return;
-	}
-
-	backendRequest(backendEditHandler, {
-	  type: 'POST',
-	  data: {
-      'fileUUID': getFileUUID(),
-	  	'editScope': parseInt(pendingChanges[currentKey][editScopeKey]) - 1,
-	  	'editOp': parseInt(pendingChanges[currentKey][editOpKey]),
-	  	'navfitNewData': pendingChanges[currentKey][newDataKey],
-	  },
-	  cache: false,
-	  success: function(data, textStatus, jqXHR)
-	  {
-	  	console.log(data);
-	  	if (data['Status'] == 0) {
-	  		console.log('success');
-	  		delete pendingChanges[currentKey];
-	  		$('#save-counter').text(parseInt($('#save-counter').text()) - 1);
-	  	} else {
-	  		$('#save-btn').prop('disabled', false);
-	  		showErrorAlertWithText(data['StatusData']);
-	  		$('#save-file-loader-aspect').hide();
-	  	}
-	  	executeNextChange(changeKeyArray);
-	  },
-	  error: function(jqXHR, textStatus, errorThrown)
-	  {
-	  	$('#save-btn').prop('disabled', false);
-	    showErrorAlertWithText(textStatus);
-	    $('#save-loader-aspect').show();
-	  },
-	  complete(jqXHR, textStatus) {
-	  	
-	  }
+function reviewPrintFolders() {
+	var plan = ReportScoring.printGroups(reports, folders, fileEdition);
+	if (!plan.issues.length) return Promise.resolve(true);
+	var dialog = $('<dialog>').attr('aria-labelledby','print-group-title');
+	dialog.append($('<h3>').attr('id','print-group-title').text('Review folders before printing'));
+	var list = $('<ul>');
+	plan.issues.forEach(function(issue) {
+		var folder = folders.find(function(row) { return String(row.FolderID) === String(issue.folderID); });
+		list.append($('<li>').text((folder ? folder.FolderName + ' — ' : '') + issue.message));
+	});
+	dialog.append(list);
+	var form = $('<form method="dialog">');
+	if (plan.moves.length) form.append($('<button>').addClass('btn btn-primary').val('separate').text('Separate print groups'));
+	form.append($('<button>').addClass('btn btn-default').val('export').text('Export with existing folders'));
+	form.append($('<button>').addClass('btn btn-default').val('cancel').text('Cancel'));
+	dialog.append(form).appendTo(document.body);
+	return new Promise(function(resolve) {
+		dialog.one('close', function() {
+			var choice = this.returnValue;
+			dialog.remove();
+			if (choice === 'separate') separatePrintGroups();
+			resolve(choice === 'export');
+		});
+		dialog[0].showModal();
 	});
 }
 
 function executePendingChanges() {
-	$('#save-btn').prop('disabled', true);
+	if (saving || !fileDigest || !Object.keys(pendingChanges).length) return;
+	var sent = Object.assign({}, pendingChanges);
+	var data = fileDataForSave();
+	saving = true;
+	updateSaveButton();
 	$('#save-loader-aspect').show();
-
-	var pendingArray = [];
-	for (var key in pendingChanges) {
-		pendingArray.push(key);
-	}
-
-	executeNextChange(pendingArray);
+	return backendRequest(backendEditHandler, {
+		type: 'POST',
+		data: {fileUUID: getFileUUID(), editScope: 0, editOp: 2, baseDigest: fileDigest, navfitNewData: JSON.stringify(data)}
+	}).done(function(response) {
+		if (response.Status !== 0 || !response.Digest) {
+			showErrorAlertWithText(response.StatusData || 'Could not save the NAVFIT.');
+			return;
+		}
+		fileDigest = response.Digest;
+		// Refresh only server-computed values the user hasn't edited since submitting.
+		var submitted = new Map(data.reports.map(function(row) { return [String(row.ReportID), row]; }));
+		response.NavFitDatabase.reports.forEach(function(row) {
+			var current = reports[row.ReportID];
+			var previous = submitted.get(String(row.ReportID));
+			if (!current || !previous) return;
+			Object.keys(promotionCounts).concat('IsValidated').forEach(function(field) {
+				if (Object.hasOwn(row, field) && current[field] === previous[field]) current[field] = row[field];
+			});
+		});
+		Object.keys(sent).forEach(function(key) {
+			if (pendingChanges[key] === sent[key]) delete pendingChanges[key];
+		});
+		showSuccessAlertWithText('Changes saved.');
+	}).fail(function(xhr) {
+		showErrorAlertWithText(xhr.status === 409
+			? 'Another editor saved a newer version. Copy your pending edits before reopening this file.'
+			: 'Save failed. Your pending edits are still here.');
+	}).always(function() {
+		saving = false;
+		updateSaveButton();
+		$('#save-loader-aspect').hide();
+	});
 }
 
 function executeDeleteNavFit() {
@@ -836,39 +679,18 @@ function executeDeleteNavFit() {
 }
 
 function showCurrentLocalNavFitJSON() {
-	$('#textarea-save-btn').prop('disabled', false);
-	retrieveAllFolders(function() {
-		var currentNavFit = {'folders' : folders, 'reports' : reports};
-
-		showTextAreaAlertWithTextWithData('NAVFIT JSON data: ', JSON.stringify(currentNavFit, null, 2));
-
-		$('#textarea-save-btn').click(function(e) {
-			$('#textarea-save-btn').prop('disabled', true);
-
-  		try {
-  			var updatedNavFit = JSON.parse($('#textarea-data').val());
-  			
-  			if (updatedNavFit['reports'] == null || updatedNavFit['folders'] == null)
-  				throw 'Updated NAVFIT data missing folders and reports keys.';
-
-  			folders = updatedNavFit['folders'];
-  			reports = updatedNavFit['reports'];
-
-  			textAreaCloseButtonClicked();
-
-  			var pendingChangeData = {'folders' : folders, 'reports' : []};
-  			for (reportKey in reports) {
-  				pendingChangeData['reports'].push(reports[reportKey]);
-  			}
-
-  			logPendingChange(EditScopeEnum.navfit, EditOpEnum.update, pendingChangeData);
-  			reloadUIForFolderOrReport({});
-  		} catch(e) {
-  			alert(e);
-  			$('#textarea-save-btn').prop('disabled', false);
-  		}
-  		
-  	});
+	if (!fileEdition) return;
+	showTextAreaAlertWithTextWithData('NAVFIT JSON', JSON.stringify(fileDataForSave(), null, 2));
+	$('#textarea-save-btn').prop('disabled', false).off('click').on('click', function() {
+		try {
+			var data = JSON.parse($('#textarea-data').val());
+			if (data.edition !== fileEdition) throw new Error('The file edition cannot be changed.');
+			setFileData(data);
+			logPendingChange(EditScopeEnum.navfit, EditOpEnum.update, {});
+			textAreaCloseButtonClicked();
+		} catch (error) {
+			showErrorAlertWithText(error.message);
+		}
 	});
 }
 
@@ -884,6 +706,7 @@ function setupFilePage(identity) {
 	setupNavFitJSONButton();
 
 	setupExportButton();
+	updateSaveButton();
 
 	setupShareButton();
 

@@ -38,8 +38,14 @@ NAVFITOnline's development name in parts of the codebase is NAVFIT99.
 #### Future to-dos for NAVFITOnline (aka: Not features of NAVFITOnline)
 - View Folders [template] content data. (Implemented on server side already.)
 - Move Folders to different Folders. 
-- Update Member Trait Group Average and Summary Group Average. 
+
  
+### Supported report formats
+
+New files use the NAVFIT98A v33 Patch 2 (2.2.0.332) Access format. Legacy databases retain their original edition and trait meanings. Choose FITREP, EVAL or CHIEFEVAL when adding a report, then save and export the database for printing in NAVFIT98A.
+
+The editor calculates member and group averages from graded traits. Chief summary rank is entered by the reporting senior. RSCA comes from the reporting senior's history for the paygrade. Folder AutoSummary controls whether promotion counts are updated automatically. If a folder mixes competitive groups, the export dialog can separate the reports into subfolders for desktop printing. Review the grouping and save before exporting. [Navy release and documentation](https://mn3p.navy.mil/web/performance)
+
 ### This seems like a limited solution. Why don't you make a \[cloud/centralized/reorganized/insert word here\] evaluation system?
 
 NAVFITOnline is meant to be a "drop-in" "shim" solution for working with the current NAVFIT98A program and format. Making a new CMS system for Navy evaluations is a different project. The goal of NAVFITOnline is to retain compatibility with the NAVFIT98A program *(ex: make changes in NAVFITOnline -> open in NAVFIT98A)*.  To allow users a different way to view and edit evaluations if NAVFIT98A is unavailable for some reason. 
@@ -56,9 +62,10 @@ NAVFITOnline is currently a side project that I work on in my free time. If you 
 - User authentication tokens are stored as [SHA256](https://csrc.nist.gov/csrc/media/publications/fips/180/4/final/documents/fips180-4-draft-aug2014.pdf) hashes.
 -  **Hashed user authentication tokens are stored on a publicly accessible Redis database.**
 - The login service returns a token in the URL fragment. The browser removes the fragment immediately, keeps the token in session storage, and sends it in the Authorization header. The frontend obtains the signed-in identity from the backend's `/me` endpoint.
+- Private files follow the full 16-digit PIV identifier on the CAC. If you hold CACs for different affiliations, sign in with the affiliation authorized for the file. A renewed CAC with the same full identifier can reopen it.
 - Certificate revovation checking is turned off. 
 -  **The decision to use a publicly accessible database for storage was made to balance the cost of running the public demo server backend (navfit99-server) on Heroku.** As with all protected data, there is always the possibility of an exploit or brute force attack to decrypt data. 
-- Demo NAVFIT-server has a 1 week expiration for saved NAVFITs. Editing a NAVFIT will reset the expiration to be 1 week from the time of latest edit. 
+- Public and private NAVFITs expire after 28 days of inactivity. The timer starts when you create or upload a file and resets whenever you open, download, or save it.
 
 ### Can I run NAVFITOnline on my own computer?
 Yes, please see each project portions' READMEs' *Setup* section.

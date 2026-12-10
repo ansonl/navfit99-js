@@ -24,7 +24,10 @@ function loadFrontend(address, saved = {}) {
         element[method] = () => element;
     }
     const jquery = () => element;
-    jquery.ajax = options => { events.push('request'); requests.push(options); };
+    jquery.ajax = options => {
+        events.push('request'); requests.push(options);
+        return {done() { return this; }, fail() { return this; }, always() { return this; }};
+    };
     jquery.each = (array, fn) => array.forEach((value, index) => fn(index, value));
     const context = vm.createContext({
         URL, URLSearchParams, FormData, Blob, console,
@@ -56,10 +59,18 @@ test('user callback consumes the fragment immediately and /me provides the displ
     assert.equal(requests[0].url, app.backendBaseURL + '/me');
     assert.equal(requests[0].type, 'GET');
     assert.equal(requests[0].headers.Authorization, 'Bearer session-abc');
-    const identity = {dodId: '1234567890', commonName: 'R&D = QA + 1'};
+    const identity = {pivId: '0000000001123454', commonName: 'R&D = QA + 1'};
     requests[0].success(identity);
     assert.deepEqual(profile, identity);
     assert.deepEqual(Object.fromEntries(storage), {token: 'session-abc'});
+});
+
+test('an old or malformed PIV identity cannot initialize the signed-in file list', () => {
+    for (const fields of [{dodId: '0000000001'}, {pivId: '0000000001'}, {pivId: 1234567890123456}]) {
+        const {app, requests} = loadFrontend('/user.html', {token: 'session-abc'});
+        app.loadSession(() => assert.fail('invalid profile initialized the file list'));
+        requests[0].success({...fields, commonName: 'Test editor'});
+    }
 });
 
 test('a query token or a fragment on another page cannot create a session', () => {
@@ -92,7 +103,7 @@ test('file operations and logout send a bearer header and only the application d
     const {app, requests, storage} = loadFrontend('/file.html?fileUUID=test-file', {token: 'session-abc'});
     app.loadEditorNavfitsFromServer({commonName: 'R&D'});
     app.newFileButtonClicked();
-    app.loadData('test-file', 1, null);
+    app.loadFoldersFromServer();
     app.executeDeleteNavFit();
     app.uploadFile();
     for (const [i, route] of ['/editor', '/newFile', '/file', '/edit', '/upload'].entries()) {

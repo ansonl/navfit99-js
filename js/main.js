@@ -35,7 +35,7 @@ function checkForAuthError() {
       showErrorAlertWithText('No client certificate provided. Did you select a certificate? Restart browser to try again.');
       break;
     case 2: 
-      showErrorAlertWithText('Your certificate could not be verified. Select your DoD ID certificate. Restart browser to try again.');
+      showErrorAlertWithText('Your certificate could not be verified. Select the PIV Authentication certificate on your CAC and try again.');
       break;
     default:
       break;

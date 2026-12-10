@@ -118,7 +118,8 @@ function loadSession(ready) {
 		dataType: 'json',
 		cache: false,
 		success: function(identity) {
-			if (identity && typeof identity.commonName === 'string' && typeof identity.dodId === 'string') {
+			if (identity && typeof identity.commonName === 'string' &&
+				typeof identity.pivId === 'string' && /^[0-9]{16}$/.test(identity.pivId)) {
 				ready(identity);
 			} else {
 				showSessionError();
