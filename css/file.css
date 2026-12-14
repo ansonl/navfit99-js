@@ -1,160 +1,65 @@
-#save-btn {
-	position: relative;
+.file-workspace {min-height:100vh;display:flex;flex-direction:column;color:#22384b}
+.workspace-heading,.workspace-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.workspace-heading {justify-content:space-between}
+.file-account {min-width:min-content}
+.file-database-actions > .navbar-collapse {flex:0 0 auto}
+#save-status {font-size:.875rem}
+#save-counter:not(:empty) {margin-left:.35rem}
+.workspace {position:relative;display:grid;grid-template-columns:minmax(14rem,22%) minmax(0,1fr);flex:1}
+.folder-sidebar {min-width:0;background:#f5f8fa;border-right:1px solid #ccd6de;padding:1rem .7rem}
+.folder-list {margin:0;padding:0;list-style:none}
+.folder-list .folder-list {margin-left:.65rem;border-left:1px solid #c4d2dc}
+.folder-entry {display:flex;align-items:start}
+.folder-entry .btn {text-align:left;padding:.32rem .35rem}
+.folder-toggle {flex:0 0 1.55rem;color:#3d556b}
+.folder-toggle-spacer {flex:0 0 1.55rem}
+.folder-title {color:#254866;overflow-wrap:anywhere;flex:1;min-width:0}
+.folder-title[aria-current=true] {background:#dceaf4;color:#173d5b;font-weight:600;box-shadow:inset 3px 0 #2d6d9b}
+.report-workspace {min-width:0;padding:1rem clamp(.75rem,3vw,2.2rem) 1.2rem}
+.workspace-heading {margin-bottom:.9rem}
+.workspace-heading h1 {overflow-wrap:anywhere;margin:0}
+#back-to-reports {font:inherit;max-width:100%;overflow-wrap:anywhere;vertical-align:baseline}
+#report-table {min-width:36rem;margin-bottom:.85rem}
+#report-table th {white-space:nowrap}
+#report-table th button {border:0;background:transparent;padding:0;color:inherit;font:inherit;text-align:left}
+#report-table th[aria-sort=ascending] button::after {content:' ↑'}
+#report-table th[aria-sort=descending] button::after {content:' ↓'}
+#selected-details {gap:.5rem 1.5rem}
+#selected-details dt {font-size:.8rem;color:#536678;font-weight:500}
+#selected-details dd {margin:0;overflow-wrap:anywhere}
+#report-table td {vertical-align:middle;overflow-wrap:anywhere}
+#report-table .report-title {text-align:left;padding:0;white-space:normal;overflow-wrap:anywhere}
+.report-selected {background:#e4eff7}
+.report-selected td:first-child {box-shadow:inset 3px 0 #286389}
+#detail-container {min-width:0}
+#content-loader-overlay {display:none;position:absolute;inset:0;z-index:4;background:#ffffffaa;text-align:center;padding-top:3rem}
+.file-workspace dialog {width:min(28rem, calc(100% - 2rem));max-height:90vh;overflow:auto;padding:1.25rem;border:1px solid #adbcc8;border-radius:.35rem;color:#22384b;box-shadow:0 .5rem 2rem #11273938}
+.file-workspace dialog::backdrop {background:#10233380}
+#pdf-dialog {width:min(68rem,calc(100% - 1rem))}
+#pdf-preview {display:block;width:100%;height:65vh;border:1px solid #cad3db}
+#textarea-data {min-height:40vh}
+@media (min-width:768px) {
+  .folder-heading {display:flow-root}
+  .folder-heading .workspace-actions {float:right;margin-left:.5rem}
 }
-
-#save-loader-aspect {
-	position: absolute;
-	top: 50%;
-  left: 50%;
-  transform: translateY(-50%) translateX(-50%);
-	width: 20px;
-	height: 20px;
-	display: none;
+@media (min-width:768px) and (max-width:991.98px) {
+  .report-workspace {padding-inline:1rem}
+  .folder-heading .workspace-actions {margin-bottom:.25rem}
 }
-
-#save-counter {
-	position: absolute;
-	top: 0;
-	right: 0;
-	transform: translateY(-50%) translateX(50%);
-	width: 20px;
-	height: 20px;
-	border-radius: 50%;
-	background-color: red;
-	transition: all 1s;
-	display: none;
+@media (max-width:767.98px) {
+  .workspace {grid-template-columns:minmax(0,1fr);align-content:start}
+  .folder-sidebar {border:0;border-bottom:1px solid #ccd6de;padding:.8rem}
+  #folders-container {max-height:38vh;overflow:auto}
+  .report-workspace {padding:.85rem}
 }
-
-#navfit-json-btn {
-	position: relative;
+@media (max-width:575.98px) {
+  .file-actions {flex-basis:100%;order:1;margin-top:.5rem}
+  .file-database-actions,.file-account {order:2}
+  .file-actions .btn {font-size:.875rem;padding:.375rem .5rem}
 }
-
-#navfit-json-loader-aspect {
-	position: absolute;
-	top: 50%;
-  left: 50%;
-  transform: translateY(-50%) translateX(-50%);
-	width: 20px;
-	height: 20px;
-	display: none;
-}
-
-#export-btn {
-	position: relative;
-}
-
-#export-loader-aspect {
-	position: absolute;
-	top: 50%;
-  left: 50%;
-  transform: translateY(-50%) translateX(-50%);
-	width: 20px;
-	height: 20px;
-	display: none;
-}
-
-#delete-btn {
-	position: relative;
-}
-
-#delete-loader-aspect {
-	position: absolute;
-	top: 50%;
-  left: 50%;
-  transform: translateY(-50%) translateX(-50%);
-	width: 20px;
-	height: 20px;
-	display: none;
-}
-
-#content-container {
-	position:absolute;
-	height:100%;
-	width: 100%;
-	top: 0px;
-	padding-top: 64px;
-}
-
-#content-btn {
-	position: relative;
-}
-
-#content-loader-overlay {
-	position: relative;
-	top: 0%;
-	left: 0%;
-	width: 100%;
-	height: 100%;
-	transform: translateY(-100%);
-	background:rgba(0,0,0,0.4);
-	display: none;
-}
-
-#content-loader-aspect {
-	position: absolute;
-	top: 50%;
-  left: 50%;
-  transform: translateY(-50%) translateX(-50%);
-	width: 100px;
-	height: 100px;
-}
-
-#hierarchy-container {
-	position: relative;
-	height: 100%;
-	width: 30%;
-	float: left;
-}
-
-#detail-container {
-	position: relative;
-	width: 70%;
-	margin-left: 30%;
-	height: 100%;
-	background-color: #aaaabb;
-	overflow-y: scroll;
-}
-
-.hierarchy-actions-button {
-	padding: 3px;
-	font-size: x-small;
-}
-
-#folders-background {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-}
-
-#reports-background {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-}
-
-#detail-background {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
-}
-
-/* no border on drop down to avoid horizonal scroll bars */
-.file-drop-menu {
-	border: none;
-	padding:; 1px;
-}
-
-@media only screen and (max-width: 320px) {
-	#hierarchy-container {
-		width: 100%;
-		float: none;
-	}
-
-	#detail-container {
-		margin-left: 0;
-		width: 100%;
-	}
+@media (max-width:420px) {
+  .file-account {flex-basis:100%}
+  .database-actions .btn {padding:.5rem;font-size:.875rem}
+  #database-options .dropdown-item {padding:.375rem .75rem;white-space:normal}
+  #report-table th,#report-table td {padding:.35rem .55rem}
 }

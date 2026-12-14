@@ -5,59 +5,94 @@
 	<title>NAVFIT99</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link href="css/bootstrap.min.css" rel="stylesheet">
-  <link href="css/font-awesome.min.css" rel="stylesheet">
 
   <link href="css/generalElements.css" rel="stylesheet">
   <link href="css/generalAlerts.css" rel="stylesheet">
   <link href="css/file.css" rel="stylesheet">
-  <link href="css/folders.css" rel="stylesheet">
-  <link href="css/reports.css" rel="stylesheet">
   <link href="css/report-detail.css" rel="stylesheet">
-  <link href="css/buttonBar.css" rel="stylesheet">
 
-	<script type="text/javascript" src="js/jquery-3.2.1.min.js"></script>
-	<script type="text/javascript" src="js/bootstrap.min.js"></script>
+
+	<script type="text/javascript" src="js/jquery-3.7.1.min.js"></script>
+	<script type="text/javascript" src="js/bootstrap.bundle.min.js"></script>
 	<script type="text/javascript" src="js/constants.js"></script>
 	<script type="text/javascript" src="js/sharedButtonSetup.js"></script>
 	<script type="text/javascript" src="js/disclaimer.js"></script>
+	<script src="js/file-editors.js"></script>
 	<script type="text/javascript" src="js/file.js"></script>
 	<script type="text/javascript" src="js/alerts.js"></script>
 	<script src="js/trait-standards.js"></script>
 	<script src="js/report-scoring.js"></script>
+	<script src="js/merge.js"></script>
 	<script src="js/report-layout.js"></script>
+	<script src="js/report-text-layout.js"></script>
+	<script src="js/report-text-editor.js"></script>
 	<script type="text/javascript" src="js/report-detail.js"></script>
 	<script type="text/javascript" src="js/report-detail-utilities.js"></script>
-	<script type="text/javascript" src="js/report-keys-constants.js"></script>
 		<script type="text/javascript" src="js/fitrep-detail.js"></script>
 		<script type="text/javascript" src="js/chief-detail.js"></script>
 		<script type="text/javascript" src="js/eval-detail.js"></script>
-	<!--
-	<script type="text/javascript" src="js/folders.js"></script>
-	<script type="text/javascript" src="js/reports.js"></script-->
+  <script src="js/report-pdf.js"></script>
+  <script src="js/report-summary-pdf.js"></script>
+  <script src="js/workspace.js"></script>
 </head>
 <body>
-	<div style="position:absolute;width:100%;height:100%;">
+	<div class="file-workspace">
 
-	<nav class="navbar navbar-default" style="z-index:10;">
-
-				<div class="logo-64">
-					<h6 class="title-64">NAVFIT99</h6>
-				</div>
-			
-				<div class="button-bar">
-					<button disabled type="button" class="btn btn-primary action-btn" id="user-btn"><span class="glyphicon glyphicon-chevron-left" aria-hidden="false"></span> NAVFITs <span class="glyphicon glyphicon-list" aria-hidden="false"></span><div id="user-loader-aspect"><div id="loader"></div></div></button>
-
-			    <button disabled type="button" class="btn btn-primary action-btn" id="save-btn"><span class="glyphicon glyphicon-floppy-disk" aria-hidden="false"></span><div id="save-loader-aspect"><div id="loader"></div></div><div id="save-counter"></div></button>
-			    <button disabled type="button" class="btn btn-warning action-btn" id="navfit-json-btn"><i class="fa fa-code" aria-hidden="true"></i><div id="navfit-json-loader-aspect"><div id="loader"></div></div></button>
-			    <button disabled type="button" class="btn btn-default action-btn" id="export-btn"><span class="glyphicon glyphicon-cloud-download" aria-hidden="false"></span><div id="export-loader-aspect"><div id="loader"></div></div></button>
-
-			    <button disabled type="button" class="btn btn-default action-btn" id="send-link-btn"><span class="glyphicon glyphicon-send" aria-hidden="false"></span></button>
-			    <button disabled type="button" class="btn btn-danger action-btn" id="delete-btn"><span class="glyphicon glyphicon-trash" aria-hidden="false"></span><div id="delete-loader-aspect"><div id="loader"></div></div></button>
-			  </div>
-
-	</nav>
+  <nav id="site-navbar" class="navbar navbar-expand-lg navbar-light bg-light" aria-label="Main navigation">
+    <a id="file-brand" class="navbar-brand" href="/" aria-label="NAVFIT99 home">
+      <img src="assets/img/navfit99-64.png" width="30" height="30" alt="">
+    </a>
+    <div class="navbar-actions file-actions mr-lg-2" role="group" aria-label="File actions">
+      <span class="d-inline-block" id="user-btn-parent">
+        <button disabled type="button" id="user-btn" class="btn btn-outline-secondary"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#database"></use></svg> NAVFITs</button>
+      </span>
+      <button disabled type="button" class="btn btn-primary action-btn" id="save-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#floppy"></use></svg> Save<span id="save-counter"></span></button>
+      <button disabled type="button" class="btn btn-outline-secondary action-btn" id="merge-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#sign-merge-right"></use></svg> Merge NAVFIT .accdb(s)</button>
+      <input hidden type="file" id="merge-file-input" accept=".accdb" multiple aria-label="Select one or more NAVFIT databases to merge">
+      <div class="navbar-actions">
+        <div class="dropdown">
+          <button disabled type="button" class="btn btn-secondary dropdown-toggle action-btn" id="share-menu" data-toggle="dropdown" aria-controls="share-actions" aria-expanded="false"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#link"></use></svg> Share</button>
+          <div class="dropdown-menu" id="share-actions" aria-labelledby="share-menu">
+            <button hidden disabled type="button" class="dropdown-item action-btn" id="manage-editors-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#people"></use></svg> Manage editors</button>
+            <button disabled type="button" class="dropdown-item action-btn" id="send-link-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#link"></use></svg> Access Link</button>
+          </div>
+        </div>
+        <button disabled type="button" class="btn btn-outline-danger action-btn" id="delete-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#trash"></use></svg> Delete database</button>
+      </div>
+    </div>
+    <button type="button" class="navbar-toggler ml-auto" data-toggle="collapse" data-target="#navbarNav"
+            aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="navbar-actions file-database-actions flex-nowrap flex-shrink-0 mw-100" role="group" aria-label="NAVFIT actions">
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <div class="btn-group database-actions mw-100" role="group" aria-label="Database actions">
+          <button disabled type="button" class="btn btn-outline-secondary action-btn" id="export-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#cloud-download"></use></svg> Download .accdb</button>
+          <div class="btn-group" role="group" aria-label="More database actions">
+            <button type="button" class="btn btn-outline-secondary dropdown-toggle" id="database-menu" data-toggle="dropdown" aria-controls="database-options" aria-expanded="false"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#three-dots"></use></svg> More</button>
+            <div class="dropdown-menu" id="database-options" aria-labelledby="database-menu">
+              <button disabled type="button" class="dropdown-item action-btn" id="navfit-json-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#code"></use></svg> Edit database JSON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span id="save-status" class="navbar-text" role="status">Opening database…</span>
+    </div>
+    <div class="file-account ml-auto mw-100 d-flex flex-column align-items-end">
+      <div class="dropdown mw-100 ml-auto" id="account-dropdown" hidden>
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle action-btn w-100 text-wrap text-break" id="account-menu" data-toggle="dropdown" aria-controls="account-actions" aria-expanded="false" disabled>
+          <svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#person"></use></svg> <span id="account-name"></span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-right" id="account-actions" aria-labelledby="account-menu">
+          <button type="button" class="dropdown-item px-3" id="account-identity" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#fingerprint"></use></svg> <span class="sr-only">DoD ID </span><span id="account-dod-id"></span></button>
+          <button type="button" class="dropdown-item px-3 action-btn" id="logout-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#moon"></use></svg> Logout<span class="nav-action-progress" id="logout-loader-aspect" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="sr-only">Logging out</span></span></button>
+        </div>
+      </div>
+    </div>
+  </nav>
 
 	<!-- Error alert elements -->
+<div class="notice-anchor"><section class="page-notices" aria-label="Notifications">
 	<div class="alert alert-danger alert-dismissible" id="error-alert" role="alert">
 		<button type="button" class="close" id="error-close-btn" aria-label="Close">
 	    <span aria-hidden="true">&times;</span>
@@ -79,7 +114,13 @@
 	    <span aria-hidden="true">&times;</span>
 	  </button>
 		<p id="warn-text"></p>
-		<input readonly="readonly" type="text" id="warn-link"></input>
+		<div class="input-group" id="access-link-group">
+			<input readonly type="text" class="form-control" id="warn-link" aria-label="NAVFIT access URL">
+			<div class="input-group-append">
+				<button type="button" class="btn btn-secondary" id="copy-link-btn">Copy</button>
+			</div>
+		</div>
+		<div class="small" id="copy-link-status" role="status"></div>
 	</div>
 
 	<!-- Text area alert elements -->
@@ -88,31 +129,9 @@
 	    <span aria-hidden="true">&times;</span>
 	  </button>
 		<p id="textarea-text"></p>
-		<textarea type="text" id="textarea-data"></textarea>
-		<button type="button" type="button" class="btn btn-primary" id="textarea-save-btn">Validate JSON and Apply</button>
+		<textarea id="textarea-data" aria-labelledby="textarea-text"></textarea>
+		<button type="button" class="btn btn-primary" id="textarea-save-btn">Validate JSON and Apply</button>
 	</div>
-
-	<!-- content structure -->
-	<div class="" id="content-container" >
-		<div class="" id="hierarchy-container">
-			<div id="folders-container-area">
-				<div id="folders-container"></div>
-				<div id="folders-background">Folders</div>
-			</div>
-			<div id="reports-container-area">
-				<div id="reports-container"></div>
-				<div id="reports-background">Reports</div>
-			</div>
-		</div>
-		<div class="container" id="detail-container">
-			<div id="detail-background">Details</div>
-		</div>
-
-		<div id="content-loader-overlay">
-			<div id="content-loader-aspect"><div id="loader"></div></div>
-		</div>
-	</div>
-</div>
 
 	<!-- Disclaimer -->
 	<div class="alert alert-warning disclaimer" role="alert">
@@ -128,6 +147,131 @@
 		<br/>
 		<button type="button" class="btn btn-primary" id="disclaimer-btn">I Agree</button>
 	</div>
+  </section></div>
+  <div id="content-container" class="workspace">
+    <aside class="folder-sidebar" aria-labelledby="folders-heading">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h2 id="folders-heading" class="h5 mb-0">Folders</h2>
+        <button type="button" class="btn btn-outline-secondary btn-sm ml-1 text-nowrap" id="create-folder-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#folder-plus"></use></svg> Create Folder</button>
+      </div>
+      <nav id="folders-container" aria-label="Database folders"></nav>
+    </aside>
+    <main class="report-workspace">
+      <div class="workspace-heading folder-heading">
+        <div class="workspace-actions" role="group" aria-labelledby="folder-heading">
+          <button type="button" class="btn btn-outline-info btn-sm" id="edit-folder-btn" disabled>Edit Folder</button>
+          <div class="dropdown" id="create-report-dropdown">
+            <button type="button" id="create-report-btn" class="btn btn-outline-info btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false" disabled>Create Report</button>
+            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="create-report-btn">
+              <button type="button" class="dropdown-item" data-report-type="FitRep">FitRep</button>
+              <button type="button" class="dropdown-item" data-report-type="Chief">Chief Eval</button>
+              <button type="button" class="dropdown-item" data-report-type="Eval">Eval</button>
+            </div>
+          </div>
+          <div class="btn-group" role="group" aria-label="Printing">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="print-folder-btn" disabled>Print Folder</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="print-summary-btn" disabled>Print Summary</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="print-report-btn" disabled>Print Report</button>
+          </div>
+        </div>
+        <div class="order-first">
+          <h1 id="folder-heading" class="h3 d-inline">N/A</h1>
+        </div>
+      </div>
+      <section id="report-list" aria-label="Reports">
+        <h2 class="h5 mb-3">Reports <span id="report-count"></span></h2>
+        <div id="report-guidance" class="report-guidance alert alert-warning" role="alert" tabindex="-1" hidden>
+          <strong id="print-guidance-heading"></strong>
+          <div id="print-guidance-message"></div>
+          <button type="button" id="organize-reports-btn" class="btn btn-outline-secondary btn-sm mt-2" hidden>Organize reports into folders</button>
+        </div>
+        <div class="table-responsive">
+          <table id="report-table" class="table table-hover" aria-label="Reports in selected folder">
+            <thead class="thead-light"><tr>
+              <th scope="col"><button type="button" data-sort="rate">Rank/Rate</button></th>
+              <th scope="col" aria-sort="ascending"><button type="button" data-sort="name">Name</button></th>
+              <th scope="col"><button type="button" data-sort="ssn">SSN</button></th>
+              <th scope="col"><button type="button" data-sort="type">Report</button></th>
+              <th scope="col"><button type="button" data-sort="ending">ToDate</button></th>
+              <th scope="col"><button type="button" data-sort="id">Record ID</button></th>
+            </tr></thead>
+            <tbody id="reports-container"></tbody>
+          </table>
+        </div>
+        <p id="no-reports" class="text-muted" hidden></p>
+        <dl id="selected-details" class="workspace-actions" hidden>
+          <div><dt>Reporting senior</dt><dd id="selected-senior"></dd></div>
+          <div><dt>Promotion recommendation</dt><dd id="selected-recommendation"></dd></div>
+        </dl>
+        <div id="report-actions" class="workspace-actions mb-3" hidden>
+          <button type="button" id="edit-report-btn" class="btn btn-primary"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#pencil"></use></svg> Edit Report</button>
+          <button type="button" class="btn btn-outline-danger" id="delete-report-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#trash"></use></svg> Delete Report</button>
+          <button type="button" class="btn btn-outline-secondary" id="report-json-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#code"></use></svg> Edit report JSON</button>
+        </div>
+      </section>
+      <h2 class="h4 mb-3 text-break" id="editing-name" tabindex="-1" hidden></h2>
+      <div id="detail-container"></div>
+    </main>
+    <div id="content-loader-overlay"><span class="spinner-border text-primary" role="status"><span class="sr-only">Opening database</span></span></div>
+  </div>
+  <dialog id="editors-dialog" aria-labelledby="editors-heading">
+    <form id="editors-form">
+      <h2 id="editors-heading" class="h4">Manage editors</h2>
+      <p>You (<strong id="current-editor-id"></strong>) retain edit access.</p>
+      <div class="form-group">
+        <label for="editor-ids">Other editors</label>
+        <textarea id="editor-ids" class="form-control" rows="5" spellcheck="false" autocapitalize="off" aria-describedby="editor-ids-help"></textarea>
+        <small id="editor-ids-help" class="form-text text-muted">Separate 10-digit DoD ID / EDIPs with commas or new lines. Remove an ID to revoke access.</small>
+      </div>
+      <p id="editors-error" class="text-danger" role="alert" hidden></p>
+      <div class="workspace-actions">
+        <button type="submit" id="apply-editors" class="btn btn-primary">Save editors</button>
+        <button type="button" id="reload-editors" class="btn btn-outline-primary" hidden>Reload editors</button>
+        <button type="button" id="cancel-editors" class="btn btn-outline-secondary">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="folder-dialog" aria-labelledby="folder-dialog-heading">
+    <form id="folder-form">
+      <h2 class="h4" id="folder-dialog-heading"></h2>
+      <p id="folder-parent" class="text-muted"></p>
+      <div class="form-group"><label for="folder-name">Folder name</label><input class="form-control" id="folder-name" required></div>
+      <div class="form-check mb-3" id="auto-summary-field">
+        <input id="folder-auto-summary" class="form-check-input" type="checkbox">
+        <label class="form-check-label" for="folder-auto-summary">Auto Summary On</label>
+      </div>
+      <div class="workspace-actions">
+        <button type="submit" class="btn btn-primary" id="apply-folder">Apply changes</button>
+        <button type="button" class="btn btn-outline-secondary" id="cancel-folder">Cancel</button>
+        <button type="button" class="btn btn-link text-danger ml-auto" id="delete-folder-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#trash"></use></svg> Delete Folder</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="pdf-dialog" aria-labelledby="pdf-heading">
+    <div class="workspace-heading">
+      <div><h2 class="h4 mb-0" id="pdf-heading">Print Report</h2><span id="pdf-caption" class="text-muted"></span></div>
+      <div class="workspace-actions">
+        <a id="download-pdf" class="btn btn-primary" download>Download PDF</a>
+        <button type="button" class="btn btn-outline-secondary" id="close-pdf">Close</button>
+      </div>
+    </div>
+    <p class="small text-muted">Review the PDF before printing. Compare with NAVFIT98A before submitting.</p>
+    <iframe id="pdf-preview" title="PDF print preview"></iframe>
+  </dialog>
+  <dialog id="summary-profile-dialog" aria-labelledby="summary-profile-heading">
+    <form method="dialog">
+      <h2 id="summary-profile-heading" class="h4">Print Summary</h2>
+      <div class="form-group"><label for="summary-profile">Summary profile</label>
+        <select id="summary-profile" class="form-control"></select>
+      </div>
+      <div class="workspace-actions">
+        <button value="print" class="btn btn-primary">Preview summary letter</button>
+        <button value="cancel" class="btn btn-outline-secondary">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+</div>
 
 </body>
 </html>

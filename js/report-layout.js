@@ -1,9 +1,4 @@
 // The installed form edition determines what a stored grade means, particularly on a CHIEFEVAL.
-function reportFolderID(parent) {
-    const match = /^(?:(?:a|Folder)\s+)?(\d+)$/i.exec(String(parent).trim());
-    return match ? Number(match[1]) : null;
-}
-
 function reportKind(type) {
     return { fitrep: 'FitRep', eval: 'Eval', chief: 'Chief' }[String(type).trim().toLowerCase()];
 }
@@ -80,15 +75,15 @@ function reportLayout(report, edition) {
             .concat([[40],[41,42],[43,44,45],[46,47],[48],[49,50],[51],[52]]);
         parts(40,'Reporting senior comments on performance',[part('Comments','Substantiate every 1.0 and 2.0 in blocks 33–39. Use verifiable comments.','textarea',{lines:6})]);
         blocks[41] = {...blocks[42],number:41};
-        parts(42,'Summary ranking',[part('SummaryRank','Assigned hard rank','number',{min:1,step:1})]);
+        parts(42,'Summary ranking',[part('SummaryRank','Hard breakout','number',{min:1,step:1})]);
         blocks[42].afterMetric='groupSize';
         value(43,'Member trait average','memberAverage');
         parts(44,'Reporting senior’s cumulative average',[part('RSCA','Verified post-summary-group RSCA','number',{min:1,max:5,step:0.01})]);
         value(45,'Summary group average','groupAverage');
+        blocks[49] = {...blocks[46],number:49};
         parts(46,'First career milestone recommendation',[recommendations[0]]);
         parts(47,'Second career milestone recommendation',[recommendations[1]]);
         value(48,'Summary group breakdown','counts');
-        blocks[49] = {...JSON.parse(chiefFormat).blocks[46],number:49};
         blocks[50] = {number:50,type:'none',description:'Signature of reporting senior',colWidth:6};
     } else {
         const careerBlock=evalForm ? 41 : 40;

@@ -1,19 +1,19 @@
 .metadata-row {
 	display: block;
 	padding: 10px;
-	background-color: #FFEEBC;
+	background-color: #edf3f7;
 }
 .metadata-row>label {
 	margin: 0px;
 }
 
-.fields-row {
-	display: block;
+.report-page .fields-row {
+	margin:0;
 }
 
 .field-block {
-	border-style: solid;
-	border-width: thin;
+	border: 1px solid #c3ced6;
+	min-width: 0;
 }
 
 .field-block>input[type=text] {
@@ -26,7 +26,9 @@
 
 .field-block>label {
 	display: block; /* keep each radio button and label on separate line */
-}.report-page .metadata-row {
+}
+.report-page .metadata-row {
+	margin: 0;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -57,12 +59,10 @@
 .report-choices label, .rsca-history label {
 	font-weight: normal;
 }
-.report-guidance:empty {
-	display: none;
-}
-.report-guidance {
-	padding: .6em 2em;
-	background: #fff8df;
+.metadata-input-element {max-width:100%}
+.metadata-row label,.report-field {min-width:0;overflow-wrap:anywhere}
+#print-guidance-message, .file-workspace #error-text {
+    white-space: pre-line;
 }
 .rsca-history label, .rsca-history button {
 	display: block;
@@ -73,4 +73,24 @@
 }
 .report-page details > summary {
 	cursor: pointer;
+}
+
+.report-field > label {margin-bottom: .25rem}
+.report-field .printable-text {
+    font-family: var(--font-family-monospace);
+    /* The textarea content box follows the printable column count on wide displays. */
+    width: calc(var(--print-columns) * 1ch + 1.5rem + 2px);
+    max-width: 100%;
+}
+.report-field .line-status {display: block}
+.print-lines-preview {
+    margin-top: .25rem;
+    font-size: .875rem;
+}
+.print-lines-preview pre {
+    background: #f5f8fa;
+    padding: .5rem;
+    white-space: pre;
+    overflow: auto;
+    max-width: 100%;
 }

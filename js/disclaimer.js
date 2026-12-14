@@ -1,17 +1,14 @@
-function hideDisclaimer() {
-	$('.disclaimer').hide();
+function setupDisclaimer(forceShow, onAccept = enableMainUI) {
+    function accept() {
+        $('.disclaimer').hide();
+        sessionStorage.setItem(disclaimerKey, true);
+        onAccept();
+    }
 
-  sessionStorage.setItem(disclaimerKey, true);
-
-	enableMainUI();
-}
-
-function setupDisclaimer(forceShow) {
-	$('#disclaimer-btn').click(hideDisclaimer);
-  $('#disclaimer-btn').focus();
-
-  if (!forceShow) {
-  	if (sessionStorage.getItem(disclaimerKey))
-  		hideDisclaimer();
-  }
+    $('#disclaimer-btn').on('click', accept);
+    if (!forceShow && sessionStorage.getItem(disclaimerKey)) {
+        accept();
+    } else {
+        document.getElementById('disclaimer-btn')?.focus({preventScroll:true});
+    }
 }

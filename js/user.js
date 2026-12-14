@@ -1,54 +1,18 @@
-function processNavfitList(navfitList, identity) {
-	var filelistHeader = jQuery('<h2/>', {
-		text: 'NAVFITs for ' + identity.commonName
-	});
-
-	if (navfitList.length == 0) {
-		filelistHeader = jQuery('<h2/>', {
-			text: 'No private NAVFITs for this CAC affiliation.'
-		});
-	}
-
-
-$('#filelist').empty();
-		$('#filelist').append(filelistHeader);
-
-	for (var i = 0; i < navfitList.length; i++) {
-		var fileIcon = jQuery('<span/>', {
-			class: 'glyphicon glyphicon-file',
-			html: '&nbsp;'
-		});
-		var barcodeIcon = jQuery('<span/>', {
-			class: 'glyphicon glyphicon-barcode',
-			html: '&nbsp;'
-		});
-		var filenameSpan = jQuery('<span/>', {
-			class: 'filename'
-		});
-		filenameSpan.text(navfitList[i])
-
-		var filenameElement = jQuery('<button/>', {
-			class: 'btn btn-primary filelist-btn'
-		});
-
-  	(function(navfitUUID, element){
-      element.click(function(e) {
-        document.location.replace('/file.html?' + fileUUIDKey + '=' + encodeURIComponent(navfitUUID));
-  		});
-    })(navfitList[i], filenameElement);
-
-		filenameElement.append(fileIcon, barcodeIcon, filenameSpan);
-		$('#filelist').append(filenameElement);
-	}
+function processNavfitList(navfitList) {
+    const buttons = navfitList.map(id =>
+        $('<button>', {type: 'button', class: 'btn btn-primary filelist-btn'})
+            .append($('<span>', {class: 'filename', text: id}))
+            .on('click', () => document.location.replace(editorURL(id)))[0]);
+    $('#filelist-entries').empty().append(buttons.length ? buttons : $('<p>').text('No private NAVFITs for your DoD ID.'));
+    $('#filelist h2').prop('hidden', false);
 }
 
 function showLoginLink() {
 	$('#filelist').empty().append($('<a>').addClass('btn btn-primary')
 		.attr('href', authBaseURL + authVerifyHandler).text('Log in with CAC'));
-	$('#logout-btn').hide();
 }
 
-function loadEditorNavfitsFromServer(identity) {
+function loadEditorNavfitsFromServer() {
 	$('#filelist-loader-aspect').show();
 
   backendRequest(backendEditorHandler, {
@@ -56,9 +20,8 @@ function loadEditorNavfitsFromServer(identity) {
     cache: false,
     success: function(data, textStatus, jqXHR)
     {
-    	console.log(data);
     	if (data['Status'] == 0) {
-        processNavfitList(data['NavFitDatabase'], identity);
+        processNavfitList(data['NavFitDatabase']);
     	} else {
     		showErrorAlertWithText(data['StatusData']);
     	}
@@ -78,27 +41,14 @@ function loadEditorNavfitsFromServer(identity) {
 $(document).ready(function() { loadSession(setupUserPage); });
 
 function setupUserPage(identity) {
+	setupUserNavfitListButton(identity);
 	if (!identity) {
 		showLoginLink();
 		return;
 	}
-	setupLogoutButton(identity, function() { document.location.replace('/'); });
-	loadEditorNavfitsFromServer(identity);
+	setupLogoutButton(identity, () => logout(() => document.location.replace('/')));
+	loadEditorNavfitsFromServer();
 	enableMainUI();
 
-	$('#edit-form').prop('action', frontendFileHandler);
-  //$('#edit-submit-btn').on('click', editSubmitButtonClicked);
-
-	$('#upload-btn').click(uploadFile);
-	$('#import-btn').click(importButtonClicked);
-
-  $('#file-input').change( function() {
-    uploadFile();
-  });
-
-  $('#new-file-btn').click(newFileButtonClicked);
-  $('#edit-btn').click(editButtonClicked);
-
-  $('#edit-close-btn').click(editCloseButtonClicked);
-	
+	setupStartEditingActions();
 }

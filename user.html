@@ -1,21 +1,19 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+	<meta charset="utf-8">
 	<title>NAVFIT99</title>
 	<script type="text/javascript" src="js/constants.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link href="css/bootstrap.min.css" rel="stylesheet">
-  <link href="css/font-awesome.min.css" rel="stylesheet">
   
   <link href="css/generalElements.css" rel="stylesheet">
   <link href="css/generalAlerts.css" rel="stylesheet">
   <link href="css/user.css" rel="stylesheet">
   <link href="css/main.css" rel="stylesheet">
-  <link href="css/buttonBar.css" rel="stylesheet">
 
-	<script type="text/javascript" src="js/jquery-3.2.1.min.js"></script>
-	<script type="text/javascript" src="js/bootstrap.min.js"></script>
-	<script type="text/javascript" src="js/upload-navfit.js"></script>
+	<script type="text/javascript" src="js/jquery-3.7.1.min.js"></script>
+	<script type="text/javascript" src="js/bootstrap.bundle.min.js"></script>
 	<script type="text/javascript" src="js/new-navfit.js"></script>
 	<script type="text/javascript" src="js/sharedButtonSetup.js"></script>
 
@@ -28,21 +26,44 @@
 <body>
 	<div style="position:absolute;width:100%;height:100%;">
 
-	<nav class="navbar navbar-default" style="z-index:10;">
+	<nav id="site-navbar" class="navbar navbar-expand-lg navbar-light bg-light" aria-label="Main navigation">
+    <a class="navbar-brand" href="/" aria-label="NAVFIT99 home">
+      <img src="assets/img/navfit99-64.png" width="30" height="30" alt="">
+    </a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <div class="navbar-actions w-100" role="group" aria-label="NAVFIT actions">
+        <span class="d-inline-block" id="user-btn-parent">
+          <button type="button" class="btn btn-outline-secondary" id="user-btn" aria-current="page" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#database"></use></svg> NAVFITs</button>
+        </span>
+        <div class="dropdown">
+          <button type="button" class="btn btn-primary dropdown-toggle action-btn" id="start-editing-menu" data-toggle="dropdown" aria-controls="start-editing-actions" aria-expanded="false" disabled>
+            Start Editing NAVFITs
+            <span class="nav-action-progress" id="new-file-loader-aspect" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="sr-only">Creating NAVFIT</span></span>
+            <span class="nav-action-progress" id="import-loader-aspect" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="sr-only">Uploading</span></span>
+          </button>
+          <div class="dropdown-menu" id="start-editing-actions" aria-labelledby="start-editing-menu">
+            <button type="button" class="dropdown-item action-btn" id="new-file-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#plus"></use></svg> New NAVFIT</button>
+            <button type="button" class="dropdown-item action-btn" id="import-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#paperclip"></use></svg> Upload .accdb</button>
+            <button type="button" class="dropdown-item action-btn" id="edit-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#pencil-square"></use></svg> Edit existing via UUID</button>
+          </div>
+        </div>
+        <div class="dropdown mw-100 ml-auto" id="account-dropdown" hidden>
+          <button type="button" class="btn btn-outline-secondary dropdown-toggle action-btn w-100 text-wrap text-break" id="account-menu" data-toggle="dropdown" aria-controls="account-actions" aria-expanded="false" disabled>
+            <svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#person"></use></svg> <span id="account-name"></span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-right" id="account-actions" aria-labelledby="account-menu">
+            <button type="button" class="dropdown-item px-3" id="account-identity" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#fingerprint"></use></svg> <span class="sr-only">DoD ID </span><span id="account-dod-id"></span></button>
+            <button type="button" class="dropdown-item px-3 action-btn" id="logout-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#moon"></use></svg> Logout<span class="nav-action-progress" id="logout-loader-aspect" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="sr-only">Logging out</span></span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
 
-				<div class="logo-64">
-					<h6 class="title-64">NAVFIT99</h6>
-				</div>
-			
-				<div class="button-bar">
-					<button disabled type="button" class="btn btn-default action-btn" id="import-btn"><span class="glyphicon glyphicon-cloud-upload" aria-hidden="false"></span> Import<div id="import-loader-aspect"><div id="loader"></div></div></button>
-			    <button disabled type="button" class="btn btn-default action-btn" id="new-file-btn"><span class="glyphicon glyphicon-flash" aria-hidden="false"></span> New NAVFIT<div id="new-file-loader-aspect"><div id="loader"></div></div></button>
-			    <button disabled type="button" class="btn btn-default action-btn" id="edit-btn"><span class="glyphicon glyphicon-edit" aria-hidden="false"></span> Edit</button>
-			    <button disabled type="button" class="btn btn-default action-btn" id="logout-btn"><i class="fa fa-moon-o" aria-hidden="true"></i> Logout<div id="logout-loader-aspect"><div id="loader"></div></div></button>
-			  </div>
-
-	</nav>
-
+<div class="notice-anchor"><section class="page-notices" aria-label="Notifications">
 	<!-- Error alert elements -->
 	<div class="alert alert-danger alert-dismissible" id="error-alert" role="alert">
 		<button type="button" class="close" id="error-close-btn" aria-label="Close">
@@ -59,11 +80,7 @@
 		<p id="success-text"></p>
 	</div>
 
-		<!-- Import elements -->
-		<div class="alert alert-info" id="import-alert" role="alert">
-			<input id="file-input" type="file" name="file" size="60" />
-			<button type="button" id="upload-btn">Upload</button>
-		</div>
+    <input hidden id="file-input" type="file" accept=".accdb" aria-label="Upload Access database">
 
 			<!-- Edit elements -->
 	<div class="alert alert-warning alert-dismissible" id="edit-alert" role="alert">
@@ -71,17 +88,19 @@
 	    <span aria-hidden="true">&times;</span>
 	  </button>
 		<form method="get" id="edit-form">
-			<strong><p>Paste previously created NAVFIT ID</p></strong>
-			<input id="edit-uuid-text" type="text" name="fileUUID" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" /><br/><br/>
-			<input id="edit-submit-btn" type="submit" class="btn btn-primary" id="disclaimer-btn" value="Edit NAVFIT"/>
+			<label for="edit-uuid-text">NAVFIT ID or access URL</label>
+			<input id="edit-uuid-text" class="form-control mb-3" type="text" required name="fileUUID" placeholder="Paste the ID or the link from Share" />
+			<input id="edit-submit-btn" type="submit" class="btn btn-primary" value="Edit NAVFIT"/>
 		</form>
 	</div>
+  </section></div>
 
 	<div class="container" id="filelist-container" >
 		<div class="row">
 			<div class="col-md-12">
 				<div id="filelist">
-					<h2>Getting NAVFITs</h2>
+					<h2 hidden><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#database"></use></svg> NAVFITs you have access to</h2>
+					<div id="filelist-entries">Getting NAVFITs</div>
 				</div>
 			</div>
 		</div>

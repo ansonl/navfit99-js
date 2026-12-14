@@ -27,19 +27,28 @@ function showSuccessAlertWithText(text) {
 function showWarnAlertWithTextWithLink(text, link) {
 	$('#warn-alert').show();
 	$('#warn-text').text(text);
-	if (link != null) {
-		$('#warn-link').show();
-		$('#warn-link').val(link);
-	} else {
-		$('#warn-link').hide();
+	$('#warn-link').val(link);
+	$('#access-link-group').toggle(link != null);
+	$('#copy-link-status').text('');
+}
+
+async function copyAccessLink() {
+	const input = document.getElementById('warn-link');
+	const status = document.getElementById('copy-link-status');
+	try {
+		await navigator.clipboard.writeText(input.value);
+		status.textContent = 'Access link copied.';
+	} catch {
+		input.focus();
+		input.select();
+		status.textContent = 'Copy the selected link manually.';
 	}
-	
 }
 
 function showTextAreaAlertWithTextWithData(text, data) {
 	$('#textarea-alert').show();
 	$('#textarea-text').text(text);
-	$('#textarea-data').val(data);
+	$('#textarea-data').prop('defaultValue', data).val(data);
 }
 
 
@@ -47,6 +56,7 @@ $(document).ready(function() {
 	$('#error-close-btn').click(errorCloseButtonClicked);
 	$('#success-close-btn').click(successCloseButtonClicked);
 	$('#warn-close-btn').click(warnCloseButtonClicked);
+	$('#copy-link-btn').click(copyAccessLink);
 
 	$('#textarea-close-btn').click(textAreaCloseButtonClicked);
 });

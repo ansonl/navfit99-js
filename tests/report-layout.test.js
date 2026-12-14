@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const form = vm.createContext({});
-for (const name of ['chief-detail','fitrep-detail','eval-detail','trait-standards','report-layout','report-detail-utilities']) {
+for (const name of ['chief-detail','fitrep-detail','eval-detail','trait-standards','report-scoring','report-layout','report-detail-utilities']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',name+'.js'),'utf8'),form);
 }
 const current = type => form.reportLayout({ReportType:type},'v33.2');

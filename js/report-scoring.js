@@ -1,3 +1,9 @@
+// Access report parents can be numeric IDs or text such as "a 1" and "Folder 001".
+function reportFolderID(parent) {
+    const match = /^(?:(?:a|Folder)\s+)?(\d+)$/i.exec(String(parent).trim());
+    return match ? Number(match[1]) : null;
+}
+
 // BUPERSINST 1610.10H, enclosure (2), chapter 1, tables 1-2 through 1-4.
 var ReportScoring = (function () {
     "use strict";
@@ -15,6 +21,11 @@ var ReportScoring = (function () {
 
     function text(value) {
         return String(value == null ? "" : value).trim().toUpperCase();
+    }
+
+    function reportTypeLabel(value) {
+        const type = text(value);
+        return type === "CHIEF" ? "CHIEFEVAL" : type;
     }
 
     function checked(value) {
@@ -87,20 +98,43 @@ var ReportScoring = (function () {
         return date.toISOString().slice(0, 10);
     }
 
-    function groupIdentity(report, type, grade, parent, warnings) {
-        let duty = dutyStatus(report);
+    function groupIdentity(report, type, grade, parent, corrections) {
+        const supported = Object.hasOwn(traits, type);
         const officer = type === "FITREP";
-        const reportTypes = (officer ? ["Regular", "Concurrent", "OpsCdr"] : ["Regular", "Concurrent"]).filter(key => checked(report[key]));
-        const category = officer ? officerCategory(report.Desig, duty) : text(report.UIC);
-        const senior = seniorIdentity(report);
+        const rec = integer(report.PromotionRecom);
+        const nob = checked(report.NOB) || rec === 0;
+        const observed = !nob && rec >= 1 && rec <= 5;
         const to = endDate(report.ToDate);
-        const status = text(report.PromotionStatus);
-        const validGrade = officer ? /^[OW]/.test(grade) : (type === "CHIEF" ? /^E[789]$/.test(grade) : /^E[1-6]$/.test(grade));
-        if (!validGrade || !duty || !category || !reportTypes.length || !senior || !to || !status) {
-            warnings.push("Complete the grade or rate, duty and report types, end date, promotion status, reporting senior, and " +
-                (officer ? "officer designator" : "member UIC") + " to calculate the summary group.");
+        const senior = seniorIdentity(report);
+
+        if (!supported) corrections.push("Use a supported report form (EVAL, FITREP, or CHIEFEVAL).");
+        const gradeMatches = officer ? /^[OW]/.test(grade) : type === "CHIEF" ? /^E[789]$/.test(grade) : /^E[1-6]$/.test(grade);
+        if (!grade || (supported && observed && !gradeMatches)) {
+            const range = {EVAL: "E-1 through E-6", CHIEF: "E-7 through E-9", FITREP: "O-1 through O-6 or W-1 through W-5"};
+            const hint = supported && observed ? " (" + range[type] + ")" : "";
+            corrections.push("Enter a recognized Grade/Rate in block 2" + hint + ".");
+        }
+        if (!to) corrections.push("Enter a valid To date (block 15).");
+        if (!senior) corrections.push("Enter the reporting senior's name (block 22) or identifier (block 27).");
+        if (nob) return corrections.length ? null : JSON.stringify(["NOB", type, grade, to, senior]);
+        if (!observed) {
+            const block = {EVAL: 45, FITREP: 42, CHIEF: 41}[type];
+            corrections.push("Select an individual Promotion Recommendation" + (block ? " (block " + block + ")" : "") + ".");
             return null;
         }
+        if (!supported) return null;
+
+        let duty = dutyStatus(report);
+        const reportTypes = (officer ? ["Regular", "Concurrent", "OpsCdr"] : ["Regular", "Concurrent"]).filter(key => checked(report[key]));
+        const category = officer ? officerCategory(report.Desig, duty) : text(report.UIC);
+        const status = text(report.PromotionStatus);
+        if (!duty) corrections.push("Select exactly one duty status (block 5).");
+        if (!category) corrections.push(officer ? "Enter a four-digit officer designator (block 3)." : "Enter the member UIC (block 6).");
+        if (!status) corrections.push("Select Promotion Status (block 8).");
+        if (!reportTypes.length) corrections.push(officer
+            ? "Select at least one Type of Report (blocks 17–19)."
+            : "Select at least one Type of Report (blocks 17–18).");
+        if (corrections.length) return null;
         if (!officer && duty === "TAR") duty = "ACT";
         const billet = text(report.BilletSubcat);
         const subcategory = ["N/A", "NA", "NONE"].includes(billet) ? "" : billet;
@@ -146,16 +180,55 @@ var ReportScoring = (function () {
         return collection instanceof Map ? Array.from(collection.values()) : Object.values(collection || {});
     }
 
+    // NAVFIT98A counts recommendations from the same report form and physical folder.
+    function promotionLineKey(report) {
+        return reportFolderID(report.Parent) + ":" + text(report.ReportType);
+    }
+
+    function autoSummaryEnabled(folder, edition) {
+        return edition === "v33.2" && checked(folder?.AutoSummary);
+    }
+
+    function folderPromotionTallies(rows) {
+        const tallies = new Map();
+        for (const row of rows) {
+            const rec = integer(row.PromotionRecom);
+            if (rec < 1 || rec > 5) continue;
+            const key = promotionLineKey(row);
+            if (!tallies.has(key)) tallies.set(key, countObject(0));
+            tallies.get(key)[countKeys[rec - 1]]++;
+        }
+        return tallies;
+    }
+
+    function promotionFields(report, tallies) {
+        if (checked(report.NOB)) {
+            return Object.fromEntries(countKeys.map(key => [key, report[key] ?? null]));
+        }
+        const counts = tallies.get(promotionLineKey(report));
+        return Object.fromEntries(countKeys.map(key => [key, String(counts?.[key] ?? 0)]));
+    }
+
+    function promotionSummary(report, reports, zeroSummary = false) {
+        if (zeroSummary) return countObject("0");
+        // Replace the stored copy with the active report's current recommendation.
+        const peers = values(reports).filter(row => String(row.ReportID) !== String(report.ReportID));
+        peers.push(report);
+        return promotionFields(report, folderPromotionTallies(peers));
+    }
+
     function analyze(reports, folders, edition) {
         const results = new Map();
         const groups = new Map();
-        const folderMap = new Map(values(folders).map(folder => [String(folder.FolderID), folder]));
-        for (const report of values(reports)) {
+        const folderMap = new Map(values(folders).map(folder => [Number(folder.FolderID), folder]));
+        const rows = values(reports);
+        const tallies = edition === "legacy" ? null : folderPromotionTallies(rows);
+        for (const report of rows) {
             const type = text(report.ReportType);
             const grade = paygrade(report.Rate);
-            const parent = text(report.Parent).replace(/^A\s+/, "");
+            const parent = reportFolderID(report.Parent);
             const folder = folderMap.get(parent);
-            const auto = Boolean(folder && checked(folder.AutoSummary) && edition !== "legacy");
+            const auto = autoSummaryEnabled(folder, edition);
             const markedNOB = checked(report.NOB);
             const marks = (traits[type] || []).map(key => integer(report[key])).filter(mark => mark >= 1 && mark <= 5);
             const sum = marks.reduce((total, mark) => total + mark, 0);
@@ -166,9 +239,9 @@ var ReportScoring = (function () {
             };
             results.set(String(report.ReportID), score);
             if (!traits[type] || !folder) continue;
+            if (auto) score.fields = promotionFields(report, tallies);
             const recommendation = integer(report.PromotionRecom);
             if (markedNOB || recommendation < 1 || recommendation > 5) {
-                if (auto) score.fields = countObject(null);
                 if (markedNOB && (marks.length || recommendation > 0))
                     score.warnings.push("A wholly Not Observed report must have blank trait grades and an NOB promotion recommendation.");
                 if (!markedNOB && recommendation === 0 && marks.length > 3)
@@ -188,13 +261,15 @@ var ReportScoring = (function () {
                 if (edition !== "legacy" && type !== "CHIEF" && integer(report.MIL) === 2)
                     score.warnings.push("A 2.0 in Military Bearing/Character precludes Promotable or higher.");
             }
-            const key = groupIdentity(report, type, grade, parent, score.warnings);
+            const corrections = [];
+            const key = groupIdentity(report, type, grade, parent, corrections);
             if (!key) {
-                if (auto) score.fields = countObject(null);
+                score.groupingWarning = "To calculate the summary group for this report, correct the following fields. " + corrections.join(" ");
+                score.warnings.push(score.groupingWarning);
                 continue;
             }
             if (!groups.has(key)) groups.set(key, []);
-            groups.get(key).push({score, report, grade, type, recommendation, sum, markCount: marks.length, auto,
+            groups.get(key).push({score, report, grade, type, recommendation, sum, markCount: marks.length,
                 manual: !checked(folder.AutoSummary)});
         }
 
@@ -223,7 +298,6 @@ var ReportScoring = (function () {
                 Object.assign(score, {groupSize: size, counts: distribution, limits});
                 if (complete) Object.assign(score, {groupAverage: average(sum, count), traitSum: sum, traitCount: count});
                 else score.warnings.push("The manual breakout differs from the reports available in this folder. The group trait average and projected RSCA are unavailable.");
-                if (member.auto) score.fields = Object.fromEntries(countKeys.map(key => [key, String(counts[key])]));
                 if (limits && distribution.SummaryEP > limits.early)
                     score.warnings.push("Early Promote recommendations exceed the group limit of " + limits.early + ".");
                 if (limits && distribution.SummaryEP + distribution.SummaryMP > limits.combined)
@@ -254,38 +328,31 @@ var ReportScoring = (function () {
         const folderRows = values(folders);
         const byParent = new Map();
         for (const report of values(reports)) {
-            const parent = text(report.Parent).replace(/^A\s+/, "");
+            const parent = reportFolderID(report.Parent);
             if (!byParent.has(parent)) byParent.set(parent, []);
             byParent.get(parent).push(report);
         }
         for (const folder of folderRows) {
             const folderID = String(folder.FolderID);
-            const rows = byParent.get(folderID) || [];
+            const rows = byParent.get(Number(folderID)) || [];
             if (!rows.length) continue;
             const groups = new Map();
             const notes = [];
-            let drafts = 0;
+            const draftMessages = [];
             let unmatchedChiefRate = false;
             for (const row of rows) {
                 const type = text(row.ReportType);
                 const grade = paygrade(row.Rate);
-                const rec = integer(row.PromotionRecom);
-                const whollyNOB = checked(row.NOB);
-                const nob = whollyNOB || rec === 0;
-                const to = endDate(row.ToDate);
-                const senior = seniorIdentity(row);
-                let key;
-                if (traits[type] && grade && to && senior) {
-                    if (nob) key = JSON.stringify(["NOB", type, grade, to, senior]);
-                    else if (rec >= 1 && rec <= 5) key = groupIdentity(row, type, grade, folderID, []);
-                }
+                const nob = checked(row.NOB) || integer(row.PromotionRecom) === 0;
+                const corrections = [];
+                const key = groupIdentity(row, type, grade, folderID, corrections);
                 if (!key) {
-                    drafts++;
+                    draftMessages.push("Record ID " + row.ReportID + " — " + corrections.join(" "));
                     continue;
                 }
                 if (!groups.has(key)) {
                     const subcategory = text(row.BilletSubcat);
-                    const label = [type, grade, to, nob ? "NOB" : subcategory].filter(Boolean).join(" ");
+                    const label = [reportTypeLabel(type), grade, endDate(row.ToDate), nob ? "NOB" : subcategory].filter(Boolean).join(" ");
                     groups.set(key, {name: label, rows: [], nob});
                 }
                 groups.get(key).rows.push(row);
@@ -295,7 +362,7 @@ var ReportScoring = (function () {
                 }
             }
             const buckets = Array.from(groups.values());
-            const mixed = buckets.length > 1 || (drafts > 0 && buckets.length > 0);
+            const mixed = buckets.length > 1 || (draftMessages.length > 0 && buckets.length > 0);
             // Manual counts can represent people in other files, or a senior's choice to combine UICs.
             // The app cannot infer a safe regrouping from such counts.
             const unknownManual = !checked(folder.AutoSummary) && buckets.some(group => {
@@ -307,18 +374,21 @@ var ReportScoring = (function () {
                     return !entered || countKeys.some(key => entered[key] !== actual[key]);
                 });
             });
-            if (mixed) notes.push("NAVFIT98A uses the reports in a folder when it prints group averages, Chief rank and the summary letter. This folder contains different groups.");
-            if (drafts) notes.push("Some reports are missing information needed to identify their print group. Complete those reports before printing.");
-            if (unknownManual) notes.push("The manual promotion counts differ from the available reports or are incomplete. Verify the group roster before printing.");
-            if (unmatchedChiefRate) notes.push("NAVFIT98A counts Chief rates ending in C, CS or CM when it prints block 42. Verify the printed denominator for the rate entered here.");
+            if (buckets.length > 1) notes.push("Use a separate folder for each summary group. NAVFIT98A uses the reports in the folder to print the summary group average, CHIEFEVAL summary ranking and the summary letter.");
+            if (draftMessages.length) {
+                const name = folder.FolderName ? 'folder “' + folder.FolderName + '”' : "this folder";
+                notes.push("Print Summary for " + name + " needs the following corrections.", ...draftMessages);
+            }
+            if (unknownManual) notes.push("The manual promotion counts differ from the available reports or are incomplete. Verify which reports belong in the summary group before printing.");
+            if (unmatchedChiefRate) notes.push("NAVFIT98A counts Chief rates ending in C, CS or CM when it prints block 42. Verify the summary group size printed in block 42 for this rate.");
             const canMove = mixed && !unknownManual;
-            if (notes.length) plan.issues.push({folderID, message: notes.join(" "), actionAvailable: canMove});
+            if (notes.length) plan.issues.push({folderID, message: notes.join("\n"), actionAvailable: canMove, blocksSummary: mixed || draftMessages.length > 0 || unknownManual});
             if (!canMove) continue;
 
             // Keep incomplete drafts together in the source folder. Otherwise leave the largest
             // known group there to minimize moves, preferring observed reports for equal sizes.
             buckets.sort((a, b) => b.rows.length - a.rows.length || Number(a.nob) - Number(b.nob));
-            if (!drafts) buckets.shift();
+            if (!draftMessages.length) buckets.shift();
             const names = new Set(folderRows.filter(f => String(f.Parent) === folderID).map(f => text(f.FolderName)));
             for (const group of buckets) {
                 const base = group.name.replace(/[^A-Z0-9 -]/g, " ").replace(/\s+/g, " ").trim().slice(0, 45);
@@ -332,7 +402,7 @@ var ReportScoring = (function () {
         return plan;
     }
 
-    return {analyze, paygrade, postGroupRSCA, printGroups};
+    return {analyze, autoSummaryEnabled, endDate, paygrade, postGroupRSCA, printGroups, promotionSummary, reportFolderID, reportTypeLabel};
 }());
 
 if (typeof module !== "undefined" && module.exports) module.exports = ReportScoring;

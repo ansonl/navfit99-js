@@ -1,25 +1,32 @@
+#site-navbar {
+    position: relative;
+    z-index: 31;
+}
+#site-navbar .navbar-collapse,
+#site-navbar .navbar-actions {
+    min-width: 0;
+}
+.navbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+#user-btn:disabled,
+.action-help-popover {
+    pointer-events: none;
+}
+.navbar-actions > .btn {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 991.98px) {
+    #navbarNav > .navbar-actions {padding-top: .5rem;}
+}
 i {
 	text-decoration: none;
 }
-.logo-64 {
-	position: absolute;
-	display: inline-block;
-	width: 64px;
-	height: 64px;
-	display: none;
-
-	background-image: url('../assets/img/navfit99-64.png');
-	background-repeat: no-repeat;
-}
-.title-64 {
-	position: absolute;
-	bottom: -2px;
-	width: 100%;
-	text-align: center;
-	margin-bottom: 0;
-	display: none;
-}
-
 #main-logo {
 	position: relative;
 	margin: auto;
@@ -59,11 +66,6 @@ i {
 }
 
 
-.button-bar {
-	display: table;
-	margin: 0 auto;
-}
-
 #loader {
 	position: relative;
 	top: 10%;
@@ -83,15 +85,18 @@ i {
   100% { transform: rotate(360deg); }
 }
 
-.disclaimer {
-	position: fixed;
-	top: 10px;
-	left: 50%;
-	margin:auto;
-	width: 80%;
-	z-index: 100;
-	left: 0;
-	right: 0;
-	max-height: 100%;
-	overflow-y: scroll;
+.action-icon {
+    fill: currentColor;
+    vertical-align: -.125em;
+    pointer-events: none;
+}
+#site-navbar .nav-action-progress {
+    display: none;
+}
+/* Reserve the menu width so the DoD ID fits when the navbar wraps. */
+#account-dropdown {
+    min-width: 10rem;
+}
+.nav-action-progress {
+    margin-left: .35rem;
 }

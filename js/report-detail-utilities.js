@@ -3,7 +3,7 @@ const promotionCounts = {
     SummaryMP: 'Must Promote', SummaryEP: 'Early Promote'
 };
 
-function reportField(block, spec, value) {
+function reportField(block, spec, value, report) {
     let input;
     if (spec.type === 'select') {
         input = $('<select>').append($('<option>').val('').text(''));
@@ -21,24 +21,15 @@ function reportField(block, spec, value) {
     if (spec.readOnly) input.prop('readOnly',true);
     if (/DN[123]$/.test(spec.key)) input.attr('maxlength',255);
     input.attr({name:'block'+block.number,'data-field':spec.key,'aria-label':spec.label})
-        .addClass('report-input-element')
+        .addClass('form-control report-input-element')
         .val(spec.type === 'date' ? formDate(value) : value ?? '');
-    const label = $('<label>').addClass('report-field').text(spec.label).append(input);
-    if (spec.lines) {
-        input.attr('data-lines',spec.lines);
-        label.append($('<small>').addClass('line-status'));
-        showLineCount(input);
+    const id = 'field-'+block.number+'-'+spec.key;
+    input.attr('id',id);
+    const container = $('<div>').addClass('report-field').append($('<label>').attr('for',id).text(spec.label),input);
+    if (spec.type === 'textarea' && report && fileEdition === 'v33.2') {
+        setupPrintableField(input,container,report,spec.key);
     }
-    return label;
-}
-
-function showLineCount(input) {
-    const limit = Number(input.attr('data-lines'));
-    if (!limit) return;
-    const count = input.val() ? input.val().split(/\r\n|\n|\r/).length : 0;
-    input.attr('aria-invalid',count > limit ? 'true' : 'false');
-    input.siblings('.line-status').text(count+' of '+limit+' explicit lines. Printed text may wrap.')
-        .toggleClass('text-danger',count > limit);
+    return container;
 }
 
 function gradeOptions(block, report) {
@@ -81,11 +72,11 @@ function renderReportBlock(block, report) {
         if (block.bullets) {
             for (let i=1; i<=3; i++) {
                 const key = block.keys[0]+'DN'+i;
-                el.append(reportField(block,{key,label:'Performance comment '+i,type:'textarea',lines:2},report[key]));
+                el.append(reportField(block,{key,label:'Performance comment '+i,type:'textarea',lines:2},report[key],report));
             }
         }
     } else if (block.type === 'parts') {
-        for (const part of block.parts) el.append(reportField(block,part,report[part.key]));
+        for (const part of block.parts) el.append(reportField(block,part,report[part.key],report));
     } else if (block.type === 'radio') {
         el.append(gradeOptions(block,report));
     } else if (block.type === 'checkbox') {
@@ -97,7 +88,7 @@ function renderReportBlock(block, report) {
         block.keys.forEach((key,i) => {
             const type = {selection:'select',textbox:'text',textarea:'textarea'}[block.type];
             const label = block.type === 'selection' ? description : block.labels?.[i] || description || key;
-            el.append(reportField(block,{key,label,type,options:block.labels},report[key]));
+            el.append(reportField(block,{key,label,type,options:block.labels},report[key],report));
         });
     }
     if (block.afterMetric) el.append($('<span>').attr('data-score',block.afterMetric));
@@ -146,7 +137,6 @@ function updateReportInput(input, report, layout) {
         report[key] = input.val() || null;
     }
     if (block.trait) input.closest('.field-block').find('.grade-standard').text(block.trait.standards[report[block.trait.key]] || '');
-    showLineCount(input);
     const combined = combineReportFields(report,key);
     if (combined) {
         const [field,value] = combined;

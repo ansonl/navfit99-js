@@ -1,15 +1,3 @@
-$(window).on("load", function(){
-
-});
-
-function editFormSubmitted() {
-	$('.action-btn:not(#edit-btn)').removeClass('btn-primary btn-warning');
-
-	$('#edit-close-btn').hide();
-	$('#edit-uuid-text').prop('readonly', true);
-	$('#edit-submit-btn').prop('disabled', true);
-}
-
 function loginButtonClicked() {
   disableMainUI();
   $('#login-loader-aspect').show();
@@ -18,12 +6,11 @@ function loginButtonClicked() {
 
 function setupLoginLogoutUI(identity) {
   $('#login-btn').click(loginButtonClicked);
-  setupLogoutButton(identity, function() { document.location.reload(); });
+  setupLogoutButton(identity, () => logout(() => document.location.reload()));
+  setupUserNavfitListButton(identity);
   if (identity) {
     $('#login-btn').hide();
-    setupUserNavfitListButton(identity);
   } else {
-    $('#user-btn').hide();
     $('#login-btn').css('display', 'inline');
   }
 }
@@ -42,30 +29,21 @@ function checkForAuthError() {
   }
 }
 
-$(document).ready(function() { loadSession(setupHomePage); });
-
-function setupHomePage(identity) {
-  setupDisclaimer(true);
-
-  $('#upload-btn').click(uploadFile);
-  $('#edit-form').prop('action', frontendFileHandler);
-  //$('#edit-form').on('submit', editFormSubmitted);
-
-  $('#import-btn').click(importButtonClicked);
-
-  $('#file-input').change( function() {
-    uploadFile();
+$(document).ready(function() {
+  var openError = sessionStorage.getItem(fileOpenErrorKey);
+  if (openError) {
+    sessionStorage.removeItem(fileOpenErrorKey);
+    showErrorAlertWithText(openError);
+  }
+  loadSession(function(identity) {
+    setupHomePage(identity, openError);
   });
+});
 
-  $('#new-file-btn').click(newFileButtonClicked);
-  $('#edit-btn').click(editButtonClicked);
-
-  $('#edit-submit-btn').click(editSubmitButtonClicked);
-  $('#edit-close-btn').click(editCloseButtonClicked);
-
-  
-
+function setupHomePage(identity, openError) {
   disableMainUI();
+  setupDisclaimer(!openError);
+  setupStartEditingActions();
 
   setupLoginLogoutUI(identity);
   checkForAuthError();

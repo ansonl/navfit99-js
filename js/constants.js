@@ -11,12 +11,8 @@ var authLogoutHandler = '/logout';
 
 var backendBaseURL = 'https://navfit99.onrender.com';
 var backendFileHandler = '/file';
-var backendFileUUIDKey = 'fileUUID';
 
 var backendEditHandler = '/edit';
-var editScopeKey = 'editScope';
-var editOpKey = 'editOp';
-var newDataKey = 'navfitNewData';
 
 var backendEditorHandler = '/editor';
 var backendUploadHandler = '/upload';
@@ -29,33 +25,9 @@ var frontendFileHandler = '/file.html';
 
 //UI storage var
 var disclaimerKey = 'disclaimer';
+var fileOpenErrorKey = 'fileOpenError';
+var invalidFileIDMessage = 'Invalid NAVFIT ID. Enter a 36-character ID with hyphens or paste the complete access URL from Share.';
 
-
-var folderNameKey = 'FolderName';
-var folderIDKey = 'FolderID';
-var folderParentKey = 'Parent';
-
-var reportIDKey = 'ReportID';
-var reportParentIDKey = "Parent";
-var reportNameKey = 'Name';
-var reportRateKey = "Rate";
-var reportDesigKey = "Desig";
-var reportSSNKey = "SSN";
-
-
-
-
-
-var blankFolderString = '{"TAR":false,"SummaryMP":"","Regular":false,"Concurrent":false,"Periodic":false,"SeniorRaterDate":null,"StatementNo":false,"ShipStation":"","Name":null,"RaterDate":null,"OpsCdr":false,"AutoSummary":true,"BilletSubcat":"","StatementYes":false,"Special":false,"SummaryEP":"","NOB":false,"RSDesig":"","DetInd":false,"Duties":"","RSTitle":"","Rate":"","RSSSN":null,"EO":null,"PromotionRecom":null,"UIC":"","RSInfo":"","RetentionNo":false,"MIL":null,"Active":false,"Achievements":"","MIS":null,"RecommendA":"","FromDate":null,"RecommendB":"","Qualifications":"","Rater":"","ReportingSenior":"","Parent":0,"DateReported":null,"SummaryProm":"","FolderID":null,"FolderName":"new folder", "SummarySP":"","SummaryProg":"","RSAddress":"","SeniorRater":"","ATADSW":false,"PhysicalReadiness":"","DateCounseled":"","PromotionStatus":"","Inactive":false,"UserComments":null,"RSUIC":"","Comments":"","RSGrade":"","QUAL":null,"CommentsPitch":"","SSN":null,"Frocking":false,"RetentionYes":false,"PA":null,"PrimaryDuty":"","TAC":null,"ToDate":null,"TEAM":null,"PROF":null,"Desig":"","Counseler":"","LEAD":null}';
-
-var blankReportString = '{"TAR": false,"SummaryMP": "1","Regular": false,"Concurrent": false,"ReportID": null,"Periodic": false,"SeniorRaterDate": null,"StatementNo": false,"ShipStation": "","Name": null,"RaterDate": null,"OpsCdr": false,"BilletSubcat": "","StatementYes": false,"Special": false,"SummaryEP": "0","NOB": false,"RSDesig": "","DetInd": false,"Duties": "","RSTitle": "","Rate": null,"RSSSN": null,"EO": null,"PromotionRecom": 0,"UIC": "","RSInfo": "","RetentionNo": false,"MIL": null,"Active": false,"Achievements": "","MIS": null,"RecommendA": "","FromDate": null,"RecommendB": "","Qualifications": null,"Rater": null,"ReportingSenior": "","Parent": null,"DateReported": null,"SummaryProm": "0","SummarySP": "0","SummaryProg": "0","RSAddress": "","SeniorRater": null,"ATADSW": false,"PhysicalReadiness": "","DateCounseled": "","PromotionStatus": "","Inactive": false,"ReportType": "FitRep","Password": null,"UserComments": null,"RSUIC": "","Comments": "","RSGrade": "","QUAL": null,"CommentsPitch": "10 POINT","SSN": null,"Frocking": false,"RetentionYes": false,"PA": null,"PrimaryDuty": "","TAC": null,"ToDate": null,"TEAM": null,"PROF": null,"Desig": "","Counseler": "","LEAD": null}';
-
-// Array Remove - By John Resig (MIT Licensed)
-Array.prototype.remove = function(from, to) {
-  var rest = this.slice((to || from) + 1 || this.length);
-  this.length = from < 0 ? this.length + from : from;
-  return this.push.apply(this, rest);
-};
 
 //EditScopeEnum constant values are offset by 1, minus 1 when using them
 var EditScopeEnum = {
@@ -104,9 +76,9 @@ function showSessionError() {
 	$('<a>').attr('href', authBaseURL + authVerifyHandler).text('Log in with CAC').appendTo('#error-text');
 }
 
-function loadSession(ready) {
+function loadSession(ready, failed = showSessionError) {
 	if (!validLoginCallback) {
-		showSessionError();
+		failed();
 		return;
 	}
 	if (!sessionStorage.getItem(sessionTokenKey)) {
@@ -119,19 +91,19 @@ function loadSession(ready) {
 		cache: false,
 		success: function(identity) {
 			if (identity && typeof identity.commonName === 'string' &&
-				typeof identity.pivId === 'string' && /^[0-9]{16}$/.test(identity.pivId)) {
+				typeof identity.dodId === 'string' && /^[0-9]{10}$/.test(identity.dodId)) {
 				ready(identity);
 			} else {
-				showSessionError();
+				failed();
 			}
 		},
-		error: showSessionError
+		error: failed
 	});
 }
 
 async function downloadNavfit(fileUUID) {
 	var url = new URL(backendBaseURL + backendDownloadHandler);
-	url.searchParams.set(backendFileUUIDKey, fileUUID);
+	url.searchParams.set(fileUUIDKey, fileUUID);
 	var response = await fetch(url, {headers: sessionHeaders(), cache: 'no-store'});
 	if (response.status === 401) throw new Error('Your session expired. Log in again to download.');
 	var contentType = response.headers.get('Content-Type') || '';
@@ -148,10 +120,30 @@ function getUrlParameter(name) {
 	return value === null ? undefined : value;
 }
 
-function getFileUUID() {
-	var fileUUID = getUrlParameter(fileUUIDKey);
-	if (fileUUID === undefined || fileUUID === null || fileUUID === '') {
-		fileUUID = getUrlParameter(legacyFileUUIDKey);
-	}
-	return fileUUID;
+const fileUUIDFormat = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parseFileReference(value) {
+    let id = value.trim();
+    if (/^https?:\/\//i.test(id)) {
+        try {
+            const params = new URL(id).searchParams;
+            const ids = params.getAll(fileUUIDKey).concat(params.getAll(legacyFileUUIDKey));
+            if (ids.length !== 1) return null;
+            id = ids[0];
+        } catch {
+            return null;
+        }
+    }
+    return fileUUIDFormat.test(id) ? id.toLowerCase() : null;
+}
+
+function editorURL(fileID) {
+    const url = new URL(frontendFileHandler, window.location.href);
+    url.searchParams.set(fileUUIDKey, fileID);
+    return url.href;
+}
+
+function returnHomeWithFileError(message) {
+    sessionStorage.setItem(fileOpenErrorKey, message);
+    window.location.replace('/');
 }

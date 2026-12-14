@@ -46,6 +46,50 @@ test("exclude a wholly NOB or NOB recommendation from counts and denominator", (
     assert.equal(blank.groupAverage, null);
 });
 
+test("an automatic summary line counts all recommendations for the same form in the immediate folder", () => {
+    const rows = [
+        evaluation(1),
+        evaluation(2, {Rate:"YN2", ToDate:"2026-12-01", ReportingSenior:"OTHER", PromotionRecom:4}),
+        evaluation(3, {Rate:null, ToDate:null, PromotionRecom:3}),
+        evaluation(4, {ReportType:"FitRep", PromotionRecom:1}),
+        evaluation(5, {Parent:"a 2", PromotionRecom:2}),
+        evaluation(6, {NOB:true, PromotionRecom:5}),
+        evaluation(7, {Parent:"Folder 001", PromotionRecom:2}),
+        evaluation(8, {PromotionRecom:0})
+    ];
+    const bothFolders = [folders[0], {...folders[1], Parent:1}];
+    const analyzed = scores(rows, bothFolders);
+    const expected = {SummarySP:"0",SummaryProg:"1",SummaryProm:"2",SummaryMP:"1",SummaryEP:"1"};
+    for (const row of [rows[0],rows[1],rows[2],rows[6],rows[7]]) {
+        assert.deepEqual(analyzed.get(String(row.ReportID)).fields,expected);
+        assert.deepEqual(scoring.promotionSummary(row,rows),expected);
+    }
+    assert.equal(analyzed.get("1").groupSize,2);
+    assert.equal(analyzed.get("3").groupAverage,null);
+    assert.ok(analyzed.get("3").warnings.some(w=>w.includes("calculate the summary group")));
+    assert.equal(analyzed.get("4").fields.SummarySP,"1");
+    assert.equal(analyzed.get("5").fields.SummaryProg,"1");
+    assert.equal(analyzed.get("5").fields.SummaryProm,"0");
+});
+
+test("the active recommendation replaces its saved copy and explicit NOB clears the line", () => {
+    const a = evaluation(1);
+    const peers = [a,evaluation(2,{PromotionRecom:4})];
+    const zero = {SummarySP:"0",SummaryProg:"0",SummaryProm:"0",SummaryMP:"0",SummaryEP:"0"};
+    const withoutOwn = {...zero,SummaryMP:"1"};
+    const changed = {...a,PromotionRecom:5};
+    assert.deepEqual(scoring.promotionSummary(changed,peers),{...withoutOwn,SummaryEP:"1"});
+    assert.deepEqual(scoring.promotionSummary({...changed,ReportID:3},peers),{...withoutOwn,SummaryProm:"1",SummaryEP:"1"});
+    for (const rec of [0,null,7]) {
+        assert.deepEqual(scoring.promotionSummary({...a,PromotionRecom:rec},peers),withoutOwn);
+    }
+    const whollyNOB = {...a,NOB:true,PromotionRecom:0,...withoutOwn,SummarySP:null};
+    assert.deepEqual(scoring.promotionSummary(whollyNOB,peers),{...withoutOwn,SummarySP:null});
+    assert.deepEqual(scoring.promotionSummary(whollyNOB,peers,true),zero);
+    assert.deepEqual(scoring.promotionSummary({...a,PromotionRecom:0},peers,true),zero);
+    assert.equal(a.PromotionRecom,3);
+});
+
 test("a folder with multiple competitive groups partitions once for each policy field", () => {
     const base = evaluation(1);
     for (const changed of [{Parent: "a 2"}, {Rate:"IT2"}, {UIC:"55555"},
@@ -201,6 +245,7 @@ test("print preparation proposes non-destructive separation of competitive group
     assert.equal(plan.issues.length, 1);
     assert.equal(plan.issues[0].actionAvailable, true);
     assert.deepEqual(plan.moves.map(move => move.reportIDs[0]).sort(), ["3","4","5","6","7"]);
+    assert.match(plan.moves.find(move => move.reportIDs.includes("3")).name, /^CHIEFEVAL /);
     const reorganized = JSON.parse(snapshot);
     const newFolders = [...folders];
     for (const [i, move] of plan.moves.entries()) {
@@ -215,12 +260,69 @@ test("print preparation proposes non-destructive separation of competitive group
 test("uncertain drafts stay in place while verified groups can be prepared", () => {
     const rows = [evaluation(1,{ToDate:null}),evaluation(2),evaluation(3,{Rate:"IT2"})];
     const plan = printPlan(rows);
-    assert.match(plan.issues[0].message,/missing information/);
+    assert.match(plan.issues[0].message,/Print Summary/i);
+    assert.match(plan.issues[0].message,/Record ID\s+1\b/i);
+    assert.equal(plan.issues[0].blocksSummary,true);
     assert.equal(plan.moves.length,2);
     assert.deepEqual(plan.moves.flatMap(x=>x.reportIDs).sort(), ["2","3"]);
     const incompleteOnly = printPlan(rows.slice(0,1));
     assert.deepEqual(incompleteOnly.moves, []);
     assert.equal(incompleteOnly.issues[0].actionAvailable, false);
+});
+
+test("Print Summary identifies each incomplete observed report and its own fields", () => {
+    const rows = [
+        evaluation(71,{UIC:"",ToDate:"2026-02-30",Active:true,Inactive:true}),
+        evaluation(82,{ReportType:"FitRep",Rate:"LT",Desig:"not a designator",UIC:"",PromotionStatus:"",Regular:false}),
+        evaluation(93),
+        evaluation(104,{Parent:"a 2"})
+    ];
+    const plan = printPlan(rows,[{...folders[0],FolderName:"Training"},{...folders[1],FolderName:"Other"}]);
+    assert.deepEqual(plan.issues.map(issue=>String(issue.folderID)),["1"]);
+    const issue = plan.issues[0];
+    assert.equal(issue.blocksSummary,true);
+    assert.match(issue.message,/Print Summary[^\n]*Training/i);
+    assert.doesNotMatch(issue.message,/Record ID\s+(93|104)\b/i);
+    for (const [id, expected, irrelevant] of [
+        [71,[/UIC/i,/To date/i,/duty status/i],[/designator/i,/promotion status/i]],
+        [82,[/designator/i,/promotion status/i,/type of report|report type/i],[/UIC/i]]
+    ]) {
+        const line = issue.message.split("\n").find(text=>new RegExp("Record ID\\s+"+id+"\\b","i").test(text));
+        assert.ok(line,"Record ID "+id+" should have its own diagnostic");
+        for (const field of expected) assert.match(line,field);
+        for (const field of irrelevant) assert.doesNotMatch(line,field);
+    }
+});
+
+test("an unselected or invalid individual recommendation identifies the correct form block", () => {
+    for (const [type,rate,block] of [["Eval","IT1",45],["FitRep","LT",42],["Chief","ITC",41]]) {
+        for (const recommendation of [null,8]) {
+            const draft = evaluation(41,{ReportType:type, Rate:rate, PromotionRecom:recommendation, Desig:"", UIC:"", Active:false});
+            const issue = printPlan([draft]).issues[0];
+            const line = issue.message.split("\n").find(text=>/Record ID\s+41\b/i.test(text));
+            assert.ok(line);
+            assert.match(line,/promotion recommendation/i);
+            assert.match(line,new RegExp("block\\s+"+block+"\\b","i"));
+            assert.doesNotMatch(line,/designator|UIC|duty status/i);
+        }
+    }
+});
+
+test("NOB records require only form, grade, ending date and reporting senior to identify the summary group", () => {
+    const minimal = {ReportID:45,Parent:"a 1",ReportType:"FitRep",Rate:"LT",ToDate:"2026-11-15",RSDoDID:"0000000001"};
+    for (const nob of [{NOB:true},{PromotionRecom:0}]) {
+        const valid = {...minimal,...nob};
+        assert.deepEqual(printPlan([valid]),{issues:[],moves:[]});
+        const issue = printPlan([{...valid,Rate:"unknown",ToDate:null,RSDoDID:""}]).issues[0];
+        assert.equal(issue.blocksSummary,true);
+        for (const field of [/Record ID\s+45\b/i,/grade|rate/i,/date|period of report/i,/reporting senior/i]) {
+            assert.match(issue.message,field);
+        }
+        assert.doesNotMatch(issue.message,/designator|member UIC|promotion status|duty status|individual promotion recommendation/i);
+        const unsupported = printPlan([{...valid,ReportType:"unknown"}]).issues[0];
+        assert.match(unsupported.message,/Record ID\s+45\b/i);
+        assert.match(unsupported.message,/report (?:form|type)|form type/i);
+    }
 });
 
 test("manual partial groups keep their folder and counts, even if it contains a different form", () => {
@@ -237,7 +339,7 @@ test("manual partial groups keep their folder and counts, even if it contains a 
 
 test("native Chief rank limitation is explicit, and folder names avoid duplicates and personnel IDs", () => {
     const numeric = evaluation(1,{ReportType:"Chief",Rate:"E7",SummaryRank:1});
-    assert.match(printPlan([numeric]).issues[0].message,/printed denominator/);
+    assert.match(printPlan([numeric]).issues[0].message,/summary group size printed in block 42/);
     for (const rate of ["HMC","ITCS","HMCM"]) {
         assert.deepEqual(printPlan([{...numeric,Rate:rate}]), {issues:[],moves:[]});
     }
@@ -247,4 +349,11 @@ test("native Chief rank limitation is explicit, and folder names avoid duplicate
     assert.deepEqual(plan.moves.map(move=>move.name),["EVAL E6 2026-11-15 2","EVAL E6 2026-11-15 3"]);
     assert.ok(plan.moves.every(move=>!move.name.includes("00000000")));
     assert.deepEqual(scoring.printGroups(rows,children,"legacy"),{issues:[],moves:[]});
+});
+
+test('imported Folder parent references share the same summary group and print plan', () => {
+    const original = [evaluation(1), evaluation(2,{Parent:"Folder 001"}), evaluation(3,{Parent:"a 0001", Rate:"IT2"})];
+    const normalized = original.map(report => ({...report,Parent:"a 1"}));
+    assert.equal(scores(original).get("2").groupSize,2);
+    assert.deepEqual(printPlan(original),printPlan(normalized));
 });

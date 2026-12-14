@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+	<meta charset="utf-8">
 	<title>NAVFIT99 - NAVFIT98A viewer/editor online</title>
   	<meta name="viewport" content="width=device-width, initial-scale=1.0">
   	<meta name="author" content="Anson Liu">
@@ -12,15 +13,12 @@
   	<link href="css/generalElements.css" rel="stylesheet">
   	<link href="css/generalAlerts.css" rel="stylesheet">
   	<link href="css/main.css" rel="stylesheet">
-  	<link href="css/buttonBar.css" rel="stylesheet">
-	<script type="text/javascript" src="js/jquery-3.2.1.min.js"></script>
-	<script type="text/javascript" src="js/bootstrap.min.js"></script>
-	<script src="js/jq-ajax-progress.min.js"></script>
+	<script type="text/javascript" src="js/jquery-3.7.1.min.js"></script>
+	<script type="text/javascript" src="js/bootstrap.bundle.min.js"></script>
 
 
 	<script type="text/javascript" src="js/constants.js"></script>
 	<script type="text/javascript" src="js/disclaimer.js"></script>
-	<script type="text/javascript" src="js/upload-navfit.js"></script>
 	<script type="text/javascript" src="js/new-navfit.js"></script>
 	<script type="text/javascript" src="js/sharedButtonSetup.js"></script>
 	
@@ -29,25 +27,45 @@
 </head>
 <body>
 	
-	<nav class="navbar navbar-default">
+	<nav id="site-navbar" class="navbar navbar-expand-lg navbar-light bg-light" aria-label="Main navigation">
+    <a class="navbar-brand" href="/" aria-label="NAVFIT99 home">
+      <img src="assets/img/navfit99-64.png" width="30" height="30" alt="">
+    </a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <div class="navbar-actions w-100" role="group" aria-label="NAVFIT actions">
+        <span class="d-inline-block" id="user-btn-parent">
+          <button type="button" class="btn btn-outline-secondary" id="user-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#database"></use></svg> NAVFITs<span class="nav-action-progress" id="user-loader-aspect" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="sr-only">Opening NAVFITs</span></span></button>
+        </span>
+        <div class="dropdown">
+          <button type="button" class="btn btn-primary dropdown-toggle action-btn" id="start-editing-menu" data-toggle="dropdown" aria-controls="start-editing-actions" aria-expanded="false" disabled>
+            Start Editing NAVFITs
+            <span class="nav-action-progress" id="new-file-loader-aspect" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="sr-only">Creating NAVFIT</span></span>
+            <span class="nav-action-progress" id="import-loader-aspect" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="sr-only">Uploading</span></span>
+          </button>
+          <div class="dropdown-menu" id="start-editing-actions" aria-labelledby="start-editing-menu">
+            <button type="button" class="dropdown-item action-btn" id="new-file-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#plus"></use></svg> New NAVFIT</button>
+            <button type="button" class="dropdown-item action-btn" id="import-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#paperclip"></use></svg> Upload NAVFIT .accdb</button>
+            <button type="button" class="dropdown-item action-btn" id="edit-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#pencil-square"></use></svg> Edit existing via UUID</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline-secondary action-btn session-action" id="login-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#person-vcard"></use></svg> Login with CAC<span class="nav-action-progress" id="login-loader-aspect" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="sr-only">Logging in</span></span></button>
+        <div class="dropdown mw-100 ml-auto" id="account-dropdown" hidden>
+          <button type="button" class="btn btn-outline-secondary dropdown-toggle action-btn w-100 text-wrap text-break" id="account-menu" data-toggle="dropdown" aria-controls="account-actions" aria-expanded="false" disabled>
+            <svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#person"></use></svg> <span id="account-name"></span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-right" id="account-actions" aria-labelledby="account-menu">
+            <button type="button" class="dropdown-item px-3" id="account-identity" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#fingerprint"></use></svg> <span class="sr-only">DoD ID </span><span id="account-dod-id"></span></button>
+            <button type="button" class="dropdown-item px-3 action-btn" id="logout-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#moon"></use></svg> Logout<span class="nav-action-progress" id="logout-loader-aspect" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span class="sr-only">Logging out</span></span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
 
-				<div class="logo-64">
-					<h6 class="title-64">NAVFIT99</h6>
-				</div>
-			
-				<div class="button-bar">
-					<button disabled type="button" class="btn btn-primary action-btn" id="login-btn"><i class="fa fa-id-card" aria-hidden="true"></i> Login with CAC<div id="login-loader-aspect"><div id="loader"></div></div></button>
-					<button disabled type="button" class="btn btn-primary action-btn" id="user-btn"><span class="glyphicon glyphicon-list" aria-hidden="false"></span> NAVFITs<div id="user-loader-aspect"><div id="loader"></div></div></button>
-					
-			    <button disabled type="button" class="btn btn-default action-btn" id="import-btn"><span class="glyphicon glyphicon-cloud-upload" aria-hidden="false"></span> Import<div id="import-loader-aspect"><div id="loader"></div></div></button>
-			    <button disabled type="button" class="btn btn-default action-btn" id="new-file-btn"><span class="glyphicon glyphicon-flash" aria-hidden="false"></span> New NAVFIT<div id="new-file-loader-aspect"><div id="loader"></div></div></button>
-			    <button disabled type="button" class="btn btn-default action-btn" id="edit-btn"><span class="glyphicon glyphicon-edit" aria-hidden="false"></span> Edit Existing</button>
-
-			    <button disabled type="button" class="btn btn-default action-btn" id="logout-btn"><i class="fa fa-moon-o" aria-hidden="true"></i></span> Logout<div id="logout-loader-aspect"><div id="loader"></div></div></button>
-			  </div>
-
-	</nav>
-
+<div class="notice-anchor"><section class="page-notices" aria-label="Notifications">
 	<!-- Alert elements -->
 	<div class="alert alert-danger alert-dismissible" id="error-alert" role="alert">
 		<button type="button" class="close" id="error-close-btn" aria-label="Close">
@@ -57,6 +75,36 @@
 	</div>
 
 
+
+    <input hidden id="file-input" type="file" accept=".accdb" aria-label="Upload Access database">
+
+	<!-- Edit elements -->
+	<div class="alert alert-warning alert-dismissible" id="edit-alert" role="alert">
+		<button type="button" class="close" id="edit-close-btn" aria-label="Close">
+	    <span aria-hidden="true">&times;</span>
+	  </button>
+		<form method="get" id="edit-form">
+			<label for="edit-uuid-text">NAVFIT ID or access URL</label>
+			<input id="edit-uuid-text" class="form-control mb-3" type="text" required name="fileUUID" placeholder="Paste the ID or the link from Share" />
+			<button id="edit-submit-btn" type="submit" class="btn btn-primary">Edit NAVFIT</button>
+		</form>
+	</div>
+
+	<!-- Disclaimer -->
+	<div class="alert alert-warning disclaimer" role="alert">
+		<h3>NOTICE AND DISCLAIMER</h3>
+		<p>This a web demo of NAVFIT99, an open source project. </p>
+		<p>USE OF THIS WEBSITE IS AT YOUR OWN RISK. Transmission and storage of data on the internet is inherently insecure. </p>
+		<p>You accept all responsibility for using this website. </p>
+		<p>You can try out NAVFITOnline on this website by uploading a NAVFIT database with dummy information.</p>
+		<p>Sending and entering sensitive data on this website is discouraged. You are free to download, view the code of, and run NAVFIT99 on your own private environment. </p>
+		<p> NAVFIT99 is released under <a href="assets/LICENSE.txt" class="alert-link">MIT License</a>. </p>
+		<p>NAVFIT99 IS NOT AFFILIATED OR ENDORSED BY THE U.S. NAVY or U.S. GOVERNMENT. For information regarding NAVFIT98A, <a href="http://www.public.navy.mil/bupers-npc/career/performanceevaluation/pages/softwareforms.aspx" class="alert-link">click here.</a></p>
+		<p>If you do not agree to the above notice and disclaimer, do not use this website. </p>
+		<br/>
+		<button type="button" class="btn btn-primary" id="disclaimer-btn">I Agree</button>
+	</div>
+  </section></div>
 
 			<div id="main-logo">
 				<h1 id="main-title">NAVFIT<span id="main-title-number"></span></h1><h2 id="main-title-plus">[ONLINE]</h2>
@@ -68,7 +116,7 @@
 
 			<ul><h2>Recent Changes</h2>
 				<li>
-				  <i>DEC2026</i> — Create FITREPs, EVALs and CHIEFEVALs in NAVFIT98A v33 Patch 2 format. Save your edits, then export the Access database for printing in NAVFIT98A.</li>
+				  <i>DEC2026</i> — Create FITREPs, EVALs and CHIEFEVALs in NAVFIT98A v33 Patch 2 format. Save your edits to print a report, a folder of reports, or a summary letter as a PDF. You can also export the Access database for NAVFIT98A.</li>
 			</ul>
 			
 			<ol><h2>FAQ</h2>
@@ -117,37 +165,5 @@
 			  </li>
 			</ol>
 
-	<!-- Import elements -->
-		<div class="alert alert-info" id="import-alert" role="alert">
-			<input id="file-input" type="file" name="file" size="60" />
-			<button type="button" id="upload-btn">Upload</button>
-		</div>
-
-	<!-- Edit elements -->
-	<div class="alert alert-warning alert-dismissible" id="edit-alert" role="alert">
-		<button type="button" class="close" id="edit-close-btn" aria-label="Close">
-	    <span aria-hidden="true">&times;</span>
-	  </button>
-		<form method="get" id="edit-form">
-			<strong><p>Paste previously created NAVFIT ID</p></strong>
-			<input id="edit-uuid-text" type="text" name="fileUUID" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" /><br/><br/>
-			<button id="edit-submit-btn" type="button" class="btn btn-primary" id="disclaimer-btn">Edit NAVFIT</button>
-		</form>
-	</div>
-
-	<!-- Disclaimer -->
-	<div class="alert alert-warning disclaimer" role="alert">
-		<h3>NOTICE AND DISCLAIMER</h3>
-		<p>This a web demo of NAVFIT99, an open source project. </p>
-		<p>USE OF THIS WEBSITE IS AT YOUR OWN RISK. Transmission and storage of data on the internet is inherently insecure. </p>
-		<p>You accept all responsibility for using this website. </p>
-		<p>You can try out NAVFITOnline on this website by uploading a NAVFIT database with dummy information.</p>
-		<p>Sending and entering sensitive data on this website is discouraged. You are free to download, view the code of, and run NAVFIT99 on your own private environment. </p>
-		<p> NAVFIT99 is released under <a href="assets/LICENSE.txt" class="alert-link">MIT License</a>. </p>
-		<p>NAVFIT99 IS NOT AFFILIATED OR ENDORSED BY THE U.S. NAVY or U.S. GOVERNMENT. For information regarding NAVFIT98A, <a href="http://www.public.navy.mil/bupers-npc/career/performanceevaluation/pages/softwareforms.aspx" class="alert-link">click here.</a></p>
-		<p>If you do not agree to the above notice and disclaimer, do not use this website. </p>
-		<br/>
-		<button type="button" class="btn btn-primary" id="disclaimer-btn">I Agree</button>
-	</div>
 </body>
 </html>

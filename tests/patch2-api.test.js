@@ -49,9 +49,13 @@ test('Patch 2 reports and group data survive a save, conflicting edit, download 
     assert.equal(preview.get('12').groupSize, 2);
     // Submit the raw rows, as the editor does. Java derives the native counts.
     const edit = (doc, revision) => ({fileUUID: created, editScope: 0, editOp: 2, baseDigest: revision, navfitNewData: JSON.stringify(doc)});
-    const saved = await json('/edit', edit(file, first.Digest));
+    // The two Chief reports were edited last in this mixed-form folder.
+    const saved = await json('/edit', edit({...file, savedReportIDs:[14,13,11,12]}, first.Digest));
     assert.ok(saved.Digest && saved.Digest !== first.Digest);
-    assert.equal(Number(saved.NavFitDatabase.reports.find(row => row.ReportID === 11).SummaryMP), 1);
+    for (const row of saved.NavFitDatabase.reports) {
+        assert.equal(Number(row.SummaryMP), 1);
+        assert.equal(Number(row.SummaryProm), 1);
+    }
     assert.equal((await post('/edit', edit({...file, reports: []}, first.Digest))).status, 409);
     assert.equal((await read(created)).Digest, saved.Digest);
     const downloaded = await fetch(new URL('/download?fileUUID=' + created, base));
