@@ -40,6 +40,15 @@ NAVFITOnline's development name in parts of the codebase is NAVFIT99.
 - View Folders [template] content data. (Implemented on server side already.)
 - Move Folders to different Folders. 
 
+### Security of NAVFIT Online public demo site [https://navfit99.github.io](https://navfit99.github.io)
+- NAVFIT data is encrypted using [AES](https://en.wikipedia.org/wiki/Advanced_Encryption_Standard) and a 128 bit secret key kept on the server as an environment variable. 
+- **Encrypted NAVFIT data are stored on a publicly accessible Redis database.**
+- User authentication tokens are stored as [SHA256](https://csrc.nist.gov/csrc/media/publications/fips/180/4/final/documents/fips180-4-draft-aug2014.pdf) hashes.
+- **Hashed user authentication tokens are stored on a Redis database and expire after 12 hours.**
+- Private files are associated with the 10-digit DoD ID on your CAC. Your CAC DoD ID lets you view a private list of NAVFITs that you have created or uploaded. In a private NAVFIT that you created or uploaded after logging in with CAC, select **Access → Manage editors** to grant or revoke access to other CAC authenticated users by DoD ID. Each editor can change the list and keeps their own access when saving it.
+- Certificate revovation checking is turned off.
+- As with all protected data, there is always the possibility of an exploit or brute force attack to decrypt data.
+- Public and private NAVFITs expire after 28 days of inactivity. The timer starts when you create or upload a file and resets whenever you open, download, or save it.
  
 ### Supported report formats
 
@@ -61,18 +70,7 @@ The main feature of NAVFITOnline is the ability to read and write the NAVFIT98A 
 
 ### Why have you not implemented X feature, yet? 
 
-NAVFITOnline is currently a side project that I work on in my free time. If you would like to contribute or suggest features, please create an issue or pull request. 
-
-#### Security of NAVFITOnline public demo site [https://navfit99.github.io](https://navfit99.github.io)
-- NAVFIT data is encrypted using [AES](https://en.wikipedia.org/wiki/Advanced_Encryption_Standard) and a 128 bit secret key kept on the server as an environment variable. 
-- **Encrypted NAVFIT data are stored on a publicly accessible Redis database.**
-- User authentication tokens are stored as [SHA256](https://csrc.nist.gov/csrc/media/publications/fips/180/4/final/documents/fips180-4-draft-aug2014.pdf) hashes.
--  **Hashed user authentication tokens are stored on a publicly accessible Redis database.**
-- The login service returns a token in the URL fragment. The browser removes the fragment immediately, keeps the token in session storage, and sends it in the Authorization header. The frontend obtains the signed-in identity from the backend's `/me` endpoint.
-- Private files are associated with the 10-digit DoD ID on your CAC. CACs with the same DoD ID open the same private file list, including after renewal or a change of affiliation. In a private NAVFIT, select **Access → Manage editors** to grant or revoke access by DoD ID. Each editor can change the list and keeps their own access when saving it.
-- Certificate revovation checking is turned off. 
--  **The decision to use a publicly accessible database for storage was made to balance the cost of running the public demo server backend (navfit99-server) on Heroku.** As with all protected data, there is always the possibility of an exploit or brute force attack to decrypt data. 
-- Public and private NAVFITs expire after 28 days of inactivity. The timer starts when you create or upload a file and resets whenever you open, download, or save it.
+NAVFIT Online is currently a side project that I work on in my free time. If you would like to contribute or suggest features, please create an issue or pull request. 
 
 ### Can I run NAVFITOnline on my own computer?
 Yes, please see each project portions' READMEs' *Setup* section.
@@ -92,7 +90,7 @@ If you are looking for the Microsoft Access Database Engine 2007 Driver and it i
 NO.
 
 ### What is your relation to the U.S. Government?
-I am an active duty service member in the U.S. Navy. **This project is currently a personal project and has NO relation to the U.S. Government.**
+I am, [Anson Liu](https://ansonliu.com), a Navy veteran. I created the [NAVADMIN Viewer app](https://navadmin-viewer.github.io/). **These are personal projects and have NO relation to the U.S. Government.**
 
 ### Is there a warranty for NAVFITOnline? what license is there?
 NO. NAVFITOnline is released under MIT License with attribution required.

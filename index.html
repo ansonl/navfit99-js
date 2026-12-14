@@ -1,12 +1,51 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" prefix="og: https://ogp.me/ns#">
 <head>
 	<meta charset="utf-8">
-	<title>NAVFIT99 - NAVFIT98A viewer/editor online</title>
-  	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-  	<meta name="author" content="Anson Liu">
-  	<meta name="description" content="Experimental NAVFIT98a EVAL/FITREP/CHIEFEVAL viewer/editor online. Windows, Mac, Linux.">
-	
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>NAVFIT Online (NAVFIT99) | NAVFIT98A database and report editor</title>
+	<meta name="application-name" content="NAVFIT Online">
+	<meta name="author" content="Anson Liu">
+	<meta name="description" content="View and edit Navy FITREPs, CHIEFEVALs, and EVALs. Merge multiple .accdb files, delegate access to CAC authenticated users, and print report previews in PDF.">
+	<link rel="canonical" href="https://navfit99.github.io/">
+	<link rel="icon" type="image/png" sizes="64x64" href="assets/img/navfit99-64.png">
+
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="NAVFITOnline">
+	<meta property="og:title" content="NAVFITOnline (NAVFIT99) | NAVFIT98A report editor">
+	<meta property="og:description" content="View and edit Navy FITREPs, CHIEFEVALs, and EVALs. Merge multiple .accdb files, delegate access to CAC authenticated users, and print report previews in PDF.">
+	<meta property="og:url" content="https://navfit99.github.io/">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:image" content="https://navfit99.github.io/assets/img/navfit99-256.png">
+	<meta property="og:image:type" content="image/png">
+	<meta property="og:image:width" content="256">
+	<meta property="og:image:height" content="256">
+	<meta property="og:image:alt" content="NAVFITOnline logo">
+	<meta name="twitter:card" content="summary">
+
+	<script type="application/ld+json">
+	{
+	  "@context": "https://schema.org",
+	  "@type": "WebApplication",
+	  "@id": "https://navfit99.github.io/#app",
+	  "name": "NAVFIT Online",
+	  "alternateName": "NAVFIT99",
+	  "url": "https://navfit99.github.io/",
+	  "description": "View and edit Navy FITREPs, CHIEFEVALs, and EVALs. Merge multiple .accdb files, delegate access to CAC authenticated users, and print report previews in PDF.",
+	  "image": "https://navfit99.github.io/assets/img/navfit99-256.png",
+	  "applicationCategory": "BusinessApplication",
+	  "operatingSystem": ["Windows", "macOS", "Linux", "iOS", "Android"],
+	  "browserRequirements": "Requires a modern web browser with JavaScript enabled.",
+	  "inLanguage": "en",
+	  "author": {
+	    "@type": "Person",
+	    "name": "Anson Liu",
+	    "url": "https://ansonliu.com/"
+	  },
+	  "license": "https://navfit99.github.io/assets/LICENSE.txt"
+	}
+	</script>
+
   	<link href="css/bootstrap.min.css" rel="stylesheet">
   	<link href="css/font-awesome.min.css" rel="stylesheet">
 
@@ -96,7 +135,7 @@
 		<p>This a web demo of NAVFIT99, an open source project. </p>
 		<p>USE OF THIS WEBSITE IS AT YOUR OWN RISK. Transmission and storage of data on the internet is inherently insecure. </p>
 		<p>You accept all responsibility for using this website. </p>
-		<p>You can try out NAVFITOnline on this website by uploading a NAVFIT database with dummy information.</p>
+		<p>You can try out NAVFITOnline on this website by creating a new NAVFIT database or uploading an existing one.</p>
 		<p>Sending and entering sensitive data on this website is discouraged. You are free to download, view the code of, and run NAVFIT99 on your own private environment. </p>
 		<p> NAVFIT99 is released under <a href="assets/LICENSE.txt" class="alert-link">MIT License</a>. </p>
 		<p>NAVFIT99 IS NOT AFFILIATED OR ENDORSED BY THE U.S. NAVY or U.S. GOVERNMENT. For information regarding NAVFIT98A, <a href="http://www.public.navy.mil/bupers-npc/career/performanceevaluation/pages/softwareforms.aspx" class="alert-link">click here.</a></p>
@@ -122,8 +161,8 @@
 			<ol><h2>FAQ</h2>
 			  <li>
 			  	<strong>What is NAVFIT99/NAVFITOnline?</strong>
-			  	<p>NAVFIT99 is an open source project that allows you to view and edit NAVFIT98A database <i>(.accdb)</i> files. This website uses a publicly accessible server on the internet for functionality. This server is intended for demo purposes only. </p>
-			  	<p>See <a href="https://github.com/navfit99/navfit99.github.io/blob/master/README.md#security-of-navfitonline-public-demo-site-httpsnavfit99githubio">Security Notice</a> on NAVFITOnline more info. </p>
+			  	<p>NAVFIT99 is an open source project that allows you to view and edit NAVFIT98A database <i>(.accdb)</i> files. This server is intended for demo purposes only. </p>
+			  	<p>See <a href="https://github.com/navfit99/navfit99.github.io/blob/master/README.md#security-of-navfit-online-public-demo-site-httpsnavfit99githubio">Security Notice</a> on NAVFITOnline more info. </p>
 			  </li>
 			  <li>
 			  	<strong>What devices can use NAVFIT99?</strong>
