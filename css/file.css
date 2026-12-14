@@ -5,7 +5,7 @@
 .file-database-actions > .navbar-collapse {flex:0 0 auto}
 #save-status {font-size:.875rem}
 #save-counter:not(:empty) {margin-left:.35rem}
-.workspace {position:relative;display:grid;grid-template-columns:minmax(14rem,22%) minmax(0,1fr);flex:1}
+.workspace {position:relative;display:grid;grid-template-columns:minmax(22.5rem,22%) minmax(0,1fr);flex:1}
 .folder-sidebar {min-width:0;background:#f5f8fa;border-right:1px solid #ccd6de;padding:1rem .7rem}
 .folder-list {margin:0;padding:0;list-style:none}
 .folder-list .folder-list {margin-left:.65rem;border-left:1px solid #c4d2dc}
@@ -45,6 +45,7 @@
 @media (min-width:768px) and (max-width:991.98px) {
   .report-workspace {padding-inline:1rem}
   .folder-heading .workspace-actions {margin-bottom:.25rem}
+  .folder-heading .workspace-actions .btn {padding-inline:.35rem}
 }
 @media (max-width:767.98px) {
   .workspace {grid-template-columns:minmax(0,1fr);align-content:start}

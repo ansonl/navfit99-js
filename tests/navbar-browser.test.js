@@ -35,13 +35,13 @@ async function checkFileToolbar(page,width) {
     if (!await status.count()) return;
     const fileActions=page.getByRole('group',{name:'File actions',exact:true});
     assert.ok(await fileActions.getByRole('button',{name:'NAVFITs',exact:true}).isVisible(),'NAVFITs stays visible at '+width);
-    const share=fileActions.getByRole('button',{name:'Share',exact:true});
+    const share=fileActions.getByRole('button',{name:'Access',exact:true});
     const remove=fileActions.getByRole('button',{name:'Delete database',exact:true});
     assert.ok(await remove.isVisible(),'Delete database stays visible at '+width);
-    assert.ok(await remove.evaluate(el=>el.previousElementSibling?.contains(document.getElementById('share-menu'))),'Delete database immediately follows Share');
+    assert.ok(await remove.evaluate(el=>el.previousElementSibling?.contains(document.getElementById('share-menu'))),'Delete database immediately follows Access');
     const [shareBox,deleteBox]=await Promise.all([share.boundingBox(),remove.boundingBox()]);
     assert.ok(deleteBox.x>=shareBox.x+shareBox.width-1 && Math.abs(deleteBox.y-shareBox.y)<=1,
-        'Delete database sits to the right of Share at '+width);
+        'Delete database sits to the right of Access at '+width);
     const more=page.getByRole('button',{name:'More',exact:true});
     assert.ok(await status.isVisible(),'Save status stays visible at '+width);
     const bounds=await status.evaluate(el=>{
@@ -100,6 +100,14 @@ async function responsive(page) {
         }
     }
 }
+async function checkSaveButton(page,ready) {
+    const actual=await page.locator('#save-btn').evaluate(button=>({
+        enabled:!button.disabled,
+        filled:button.classList.contains('btn-primary'),
+        outlined:button.classList.contains('btn-outline-primary')
+    }));
+    assert.deepEqual(actual,{enabled:ready,filled:ready,outlined:!ready},'Save is filled only when it can save changes');
+}
 async function navbarControls(page,selectors) {
     for(const id of selectors) {
         const action=page.locator(id);
@@ -115,7 +123,7 @@ async function navbarControls(page,selectors) {
         if (['#new-file-btn','#import-btn','#edit-btn','#navfit-json-btn','#logout-btn','#send-link-btn','#manage-editors-btn'].includes(id)) {
             assert.ok(element.classes.includes('dropdown-item'),id+' uses a standard Bootstrap menu item');
         } else {
-            const styleById={'#start-editing-menu':'btn-primary','#save-btn':'btn-primary','#share-menu':'btn-secondary'};
+            const styleById={'#start-editing-menu':'btn-primary','#save-btn':'btn-outline-primary','#share-menu':'btn-outline-warning'};
             assert.ok(element.classes.includes('btn'),id+' has Bootstrap button styling');
             if (id==='#delete-btn') {
                 const [red,green,blue]=element.color.match(/\d+/g).map(Number);
@@ -146,7 +154,7 @@ async function checkMergeButton(page) {
     assert.equal(await merge.locator('svg use').getAttribute('href'),'assets/img/bootstrap-icons.svg#sign-merge-right');
     await checkActionIcons(merge);
 
-    const message='Add reports and folders from one or more .accdb files to this NAVFIT database.';
+    const message='Add reports and merge folders from one or more .accdb files to this NAVFIT database.';
     const tip=page.getByRole('tooltip',{name:message,exact:true});
     const home=page.getByRole('link',{name:'NAVFIT99 home'});
     await home.focus();
@@ -210,7 +218,7 @@ async function checkEditingDropdown(page) {
         ['new-file-btn','import-btn','edit-btn']);
     const create=options.getByRole('button',{name:'New NAVFIT',exact:true});
     assert.equal(await create.locator('svg use').getAttribute('href'),'assets/img/bootstrap-icons.svg#plus');
-    const upload=options.getByRole('button',{name:'Upload .accdb',exact:true});
+    const upload=options.getByRole('button',{name:/^Upload (?:NAVFIT )?\.accdb$/});
     assert.equal(await upload.getAttribute('id'),'import-btn');
     assert.equal(await upload.locator('svg use').getAttribute('href'),'assets/img/bootstrap-icons.svg#paperclip');
     assert.equal(await options.getByRole('button',{name:'Edit existing via UUID',exact:true}).count(),1);
@@ -304,12 +312,6 @@ async function checkDatabaseGroup(page) {
     await options.press('Escape');
     assert.equal(await list.isVisible(),false);
 }
-async function answerGuestHomeDialog(dialog,accept) {
-    const type=dialog.type(), text=dialog.message();
-    if (accept) await dialog.accept(); else await dialog.dismiss();
-    assert.equal(type,'confirm');
-    assert.match(text,/share.*access link/i);
-}
 
 async function renameSelectedFolder(page,name) {
     await page.locator('#edit-folder-btn').click();
@@ -361,19 +363,20 @@ test('responsive guest navigation creates, saves, shares and reopens a real NAVF
     assert.match(message,/delete.*database.*reports/i);
     assert.equal(page.url(),editorURL);
     assert.equal(await page.locator('#export-btn').isVisible(),false);
-    assert.equal(await page.locator('#save-btn').isDisabled(),true);
+    await checkSaveButton(page,false);
     assert.equal(await page.locator('#save-status.text-success').count(),0);
     await renameSelectedFolder(page,'Navigation sample');
-    assert.equal(await page.locator('#save-btn').isEnabled(),true);
+    await checkSaveButton(page,true);
     const save=page.waitForResponse(r=>new URL(r.url()).pathname==='/edit');
     await page.locator('#save-btn').click();
     assert.equal((await (await save).json()).Status,0);
     await page.locator('#save-status.text-success').waitFor();
     assert.equal(await page.locator('#save-status').textContent(),'All changes saved');
+    await checkSaveButton(page,false);
     assert.equal(await page.locator('#success-alert').isVisible(),false);
     assert.ok(await navfits.isDisabled(),'Saving a public file keeps NAVFITs disabled for a guest');
     assert.equal((await post('/file',{fileUUID:id,type:0})).NavFitDatabase.folders[0].FolderName,'Navigation sample');
-    const share=page.getByRole('button',{name:'Share',exact:true});
+    const share=page.getByRole('button',{name:'Access',exact:true});
     await share.press('Enter');
     assert.equal(await share.getAttribute('aria-expanded'),'true');
     assert.equal(await share.getAttribute('aria-controls'),'share-actions');
@@ -415,9 +418,9 @@ test('responsive guest navigation creates, saves, shares and reopens a real NAVF
     assert.equal(page.url(),editorURL,'Opening Home in another tab keeps the editor open');
     await renameSelectedFolder(page,'Pending on exit');
     const home=page.getByRole('link',{name:'NAVFIT99 home'});
-    const unexpected=[];
-    const dismissUnexpected=dialog=>{ unexpected.push(dialog.message()); return dialog.dismiss(); };
-    page.on('dialog',dismissUnexpected);
+    const leaveDialog=page.locator('#leave-file-dialog');
+    const leaveURL=leaveDialog.locator('#leave-file-url');
+    const copyLeaveURL=leaveDialog.locator('#copy-leave-file-url');
     for (const [status,body,notice] of [
         [503,{Status:-1},/save failed/i],
         [200,{Status:-1,StatusData:'Save rejected by the server.'},/save rejected/i]
@@ -425,12 +428,11 @@ test('responsive guest navigation creates, saves, shares and reopens a real NAVF
         await page.route('**/edit',route=>route.fulfill({status,json:body}),{times:1});
         await home.click();
         await page.locator('#error-text').filter({hasText:notice}).waitFor();
+        assert.ok(await leaveDialog.isHidden(),'A failed autosave keeps the access-link dialog closed');
+        await checkSaveButton(page,true);
         await page.locator('#error-close-btn').click();
     }
-    page.off('dialog',dismissUnexpected);
-    assert.deepEqual(unexpected,[],'A failed autosave keeps the guest on the editor without a confirmation');
     assert.equal(page.url(),editorURL);
-    assert.ok(await page.locator('#save-btn').isEnabled());
     assert.equal((await post('/file',{fileUUID:id,type:0})).NavFitDatabase.folders[0].FolderName,'Navigation sample');
 
     // Keep a manual save in flight while the user makes another edit and clicks Home.
@@ -441,27 +443,47 @@ test('responsive guest navigation creates, saves, shares and reopens a real NAVF
     let completedSaves=0;
     const countSave=r=>{if (new URL(r.url()).pathname==='/edit' && r.ok()) completedSaves++;};
     page.on('response',countSave);
-    let prompt;
     try {
         await page.locator('#save-btn').click();
         await manual;
+        await checkSaveButton(page,false);
         await renameSelectedFolder(page,'Saved before leaving');
-        prompt=page.waitForEvent('dialog').then(async dialog=>{
-            const confirmed=completedSaves;
-            await answerGuestHomeDialog(dialog,false);
-            return confirmed;
-        });
+        await checkSaveButton(page,false);
         await home.click();
+        assert.ok(await leaveDialog.isHidden(),'The dialog waits for the outstanding save');
     } finally {
         release();
     }
-    assert.equal(await prompt,2,'The guest is prompted after both the in-flight save and the final edit succeed');
+    await leaveDialog.waitFor();
+    assert.equal(completedSaves,2,'The dialog opens after both edits have been saved');
     page.off('response',countSave);
+    assert.equal(await leaveURL.inputValue(),editorURL);
+    assert.ok(await leaveURL.evaluate(input=>input.readOnly));
+    await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:api.origin});
+    await page.evaluate(()=>navigator.clipboard.writeText(''));
+    await copyLeaveURL.click();
+    await page.waitForFunction(async expected=>(await navigator.clipboard.readText())===expected,editorURL);
+    assert.ok(await leaveDialog.isVisible(),'Copy keeps the file open');
+    await leaveDialog.locator('#stay-on-file').click();
+    await leaveDialog.waitFor({state:'hidden'});
+    await checkSaveButton(page,false);
     assert.equal(page.url(),editorURL);
     assert.equal((await post('/file',{fileUUID:id,type:0})).NavFitDatabase.folders[0].FolderName,'Saved before leaving');
-    const confirmation=page.waitForEvent('dialog').then(dialog=>answerGuestHomeDialog(dialog,true));
+
     await home.click();
-    await confirmation;
+    await leaveDialog.waitFor();
+    await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'writeText',{
+        value:async()=>{throw new DOMException('Clipboard access denied','NotAllowedError');}
+    }));
+    await copyLeaveURL.click();
+    await leaveDialog.getByRole('status').getByText('Copy the selected link manually.',{exact:true}).waitFor();
+    const selection=await leaveURL.evaluate(input=>input.value.slice(input.selectionStart,input.selectionEnd));
+    assert.equal(selection,editorURL,'When copying is denied the whole link is selected for manual copying');
+    await page.keyboard.press('Escape');
+    await leaveDialog.waitFor({state:'hidden'});
+    assert.equal(page.url(),editorURL);
+    await home.click();
+    await leaveDialog.locator('#go-home').click();
     await page.waitForURL(api.origin+'/');
     await page.getByRole('button',{name:'I Agree'}).click();
     await revealNavAction(page,'#edit-btn');
@@ -675,7 +697,7 @@ test('ID and share URL entry recover from missing files and keep transient failu
     await tryInput(id);
     await page.getByRole('button',{name:'Root',exact:true}).waitFor();
     assert.equal(page.url(),fileURL.href);
-    await page.getByRole('button',{name:'Share',exact:true}).click();
+    await page.getByRole('button',{name:'Access',exact:true}).click();
     await page.getByRole('button',{name:'Access Link',exact:true}).click();
     const urlField=page.getByRole('textbox',{name:'NAVFIT access URL',exact:true});
     const copy=page.getByRole('button',{name:'Copy',exact:true});
@@ -690,7 +712,7 @@ test('ID and share URL entry recover from missing files and keep transient failu
     const share=await page.evaluate(()=>navigator.clipboard.readText());
     assert.equal(share,fileURL.href);
     await page.locator('#warn-close-btn').click();
-    await page.getByRole('button',{name:'Share',exact:true}).click();
+    await page.getByRole('button',{name:'Access',exact:true}).click();
     await page.getByRole('button',{name:'Access Link',exact:true}).click();
     assert.equal(await copyStatus.textContent(),'','Reopening the link clears the previous confirmation');
 

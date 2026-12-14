@@ -47,21 +47,25 @@ function reportSummaryNeedsSaving() {
 
 function updateSaveButton() {
 	const saving = Boolean(saveRequest);
-	var count = pendingChanges.size;
+	const count = pendingChanges.size;
 	const refreshSummary = !count && reportSummaryNeedsSaving();
+	const hasChanges = count > 0 || refreshSummary;
 	$('#save-counter').text(count ? '('+count+')' : '');
-	if (count || refreshSummary || saving) window.addEventListener('beforeunload', beforeFileUnload);
+	if (hasChanges || saving) window.addEventListener('beforeunload', beforeFileUnload);
 	else window.removeEventListener('beforeunload', beforeFileUnload);
 	if (fileDigest) {
 		const status = $('#save-status').text(saving ? 'Saving...' : count ? 'Unsaved changes' : refreshSummary ? 'Save to update folder totals' : 'All changes saved');
-		if (saving || count || refreshSummary) status.removeClass('text-success');
+		if (saving || hasChanges) status.removeClass('text-success');
 	}
 	$('#share-menu,#send-link-btn').prop('disabled', !fileDigest);
 	refreshPrintButtons();
 	$('#merge-btn,#navfit-json-btn,#delete-btn').prop('disabled',!fileDigest || saving);
-	$('#save-btn').prop('disabled', saving || !fileDigest || (!count && !refreshSummary));
-	$('#export-btn').prop('disabled', saving || !fileDigest || count > 0 || refreshSummary)
-		.attr('title', count || refreshSummary ? 'Save before exporting the database' : 'Export Access database');
+	const canSave = hasChanges && !saving && Boolean(fileDigest);
+	$('#save-btn').prop('disabled', !canSave)
+		.toggleClass('btn-primary', canSave)
+		.toggleClass('btn-outline-primary', !canSave);
+	$('#export-btn').prop('disabled', saving || !fileDigest || hasChanges)
+		.attr('title', hasChanges ? 'Save before exporting the database' : 'Export Access database');
 }
 
 function logPendingChange(scope, type, updatedObj, refreshUI, zeroSummary) {
@@ -515,6 +519,19 @@ $(document).ready(function() {
 	});
 });
 
+function confirmGuestHome() {
+	const dialog = document.getElementById('leave-file-dialog');
+	const input = document.getElementById('leave-file-url');
+	input.value = editorURL(currentFileUUID);
+	document.getElementById('leave-file-copy-status').textContent = '';
+	dialog.returnValue = '';
+	return new Promise(resolve => {
+		dialog.addEventListener('close', () => resolve(dialog.returnValue === 'home'), {once: true});
+		dialog.showModal();
+		input.select();
+	});
+}
+
 function setupFilePage(identity) {
 	setupWorkspace();
 	let leaving = false;
@@ -524,7 +541,7 @@ function setupFilePage(identity) {
 		try {
 			if (!await saveBeforeLeaving()) return;
 			if (!canReplaceFileView('leaving')) return;
-			if (!identity && !window.confirm('Go back to the main page?\n\nTo keep the access URL, choose Cancel and copy it from Share > Access Link.')) return;
+			if (!identity && !await confirmGuestHome()) return;
 			action();
 		} finally {
 			leaving = false;
@@ -548,7 +565,7 @@ function setupFilePage(identity) {
 	}
 
 	const mergeButton = $('#merge-btn');
-	setupActionPopover(mergeButton, 'Add reports and folders from one or more .accdb files to this NAVFIT database.');
+	setupActionPopover(mergeButton, 'Add reports and merge folders from one or more .accdb files to this NAVFIT database.');
 	mergeButton.on('click', function() {
 		mergeButton.popover('hide');
 		$('#merge-file-input').trigger('click');

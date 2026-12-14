@@ -46,12 +46,12 @@
       <span class="d-inline-block" id="user-btn-parent">
         <button disabled type="button" id="user-btn" class="btn btn-outline-secondary"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#database"></use></svg> NAVFITs</button>
       </span>
-      <button disabled type="button" class="btn btn-primary action-btn" id="save-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#floppy"></use></svg> Save<span id="save-counter"></span></button>
-      <button disabled type="button" class="btn btn-outline-secondary action-btn" id="merge-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#sign-merge-right"></use></svg> Merge NAVFIT .accdb(s)</button>
+      <button disabled type="button" class="btn btn-outline-primary action-btn" id="save-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#floppy"></use></svg> Save<span id="save-counter"></span></button>
+      <button disabled type="button" class="btn btn-outline-info action-btn" id="merge-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#sign-merge-right"></use></svg> Merge NAVFIT .accdb(s)</button>
       <input hidden type="file" id="merge-file-input" accept=".accdb" multiple aria-label="Select one or more NAVFIT databases to merge">
       <div class="navbar-actions">
         <div class="dropdown">
-          <button disabled type="button" class="btn btn-secondary dropdown-toggle action-btn" id="share-menu" data-toggle="dropdown" aria-controls="share-actions" aria-expanded="false"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#link"></use></svg> Share</button>
+          <button disabled type="button" class="btn btn-outline-warning text-dark dropdown-toggle action-btn" id="share-menu" data-toggle="dropdown" aria-controls="share-actions" aria-expanded="false"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#link"></use></svg> Access</button>
           <div class="dropdown-menu" id="share-actions" aria-labelledby="share-menu">
             <button hidden disabled type="button" class="dropdown-item action-btn" id="manage-editors-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#people"></use></svg> Manage editors</button>
             <button disabled type="button" class="dropdown-item action-btn" id="send-link-btn"><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#link"></use></svg> Access Link</button>
@@ -150,9 +150,19 @@
   </section></div>
   <div id="content-container" class="workspace">
     <aside class="folder-sidebar" aria-labelledby="folders-heading">
-      <div class="d-flex align-items-center justify-content-between mb-2">
-        <h2 id="folders-heading" class="h5 mb-0">Folders</h2>
-        <button type="button" class="btn btn-outline-secondary btn-sm ml-1 text-nowrap" id="create-folder-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#folder-plus"></use></svg> Create Folder</button>
+      <div class="d-flex flex-wrap align-items-center mb-2">
+        <h2 id="folders-heading" class="h5 mb-0 mr-1">Folders</h2>
+        <div class="workspace-actions ml-auto" role="group" aria-label="Create in database">
+          <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="create-folder-btn" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#folder-plus"></use></svg> Create Folder</button>
+          <div class="dropdown" id="create-report-dropdown">
+            <button type="button" id="create-report-btn" class="btn btn-primary btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false" disabled><svg class="action-icon" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="assets/img/bootstrap-icons.svg#file-plus"></use></svg> Create Report</button>
+            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="create-report-btn">
+              <button type="button" class="dropdown-item" data-report-type="FitRep">FitRep</button>
+              <button type="button" class="dropdown-item" data-report-type="Chief">Chief Eval</button>
+              <button type="button" class="dropdown-item" data-report-type="Eval">Eval</button>
+            </div>
+          </div>
+        </div>
       </div>
       <nav id="folders-container" aria-label="Database folders"></nav>
     </aside>
@@ -160,14 +170,6 @@
       <div class="workspace-heading folder-heading">
         <div class="workspace-actions" role="group" aria-labelledby="folder-heading">
           <button type="button" class="btn btn-outline-info btn-sm" id="edit-folder-btn" disabled>Edit Folder</button>
-          <div class="dropdown" id="create-report-dropdown">
-            <button type="button" id="create-report-btn" class="btn btn-outline-info btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false" disabled>Create Report</button>
-            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="create-report-btn">
-              <button type="button" class="dropdown-item" data-report-type="FitRep">FitRep</button>
-              <button type="button" class="dropdown-item" data-report-type="Chief">Chief Eval</button>
-              <button type="button" class="dropdown-item" data-report-type="Eval">Eval</button>
-            </div>
-          </div>
           <div class="btn-group" role="group" aria-label="Printing">
             <button type="button" class="btn btn-outline-secondary btn-sm" id="print-folder-btn" disabled>Print Folder</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="print-summary-btn" disabled>Print Summary</button>
@@ -214,6 +216,24 @@
     </main>
     <div id="content-loader-overlay"><span class="spinner-border text-primary" role="status"><span class="sr-only">Opening database</span></span></div>
   </div>
+  <dialog id="leave-file-dialog" aria-labelledby="leave-file-heading" aria-describedby="leave-file-hint">
+    <form method="dialog">
+      <h2 id="leave-file-heading" class="h4">Go back to the main page?</h2>
+      <p id="leave-file-hint">Copy this link to reopen your NAVFIT later.</p>
+      <label for="leave-file-url">Access link</label>
+      <div class="input-group">
+        <input type="text" id="leave-file-url" class="form-control" readonly autofocus>
+        <div class="input-group-append">
+          <button type="button" id="copy-leave-file-url" class="btn btn-secondary">Copy</button>
+        </div>
+      </div>
+      <div id="leave-file-copy-status" class="small" role="status"></div>
+      <div class="d-flex justify-content-end mt-3">
+        <button type="submit" id="stay-on-file" class="btn btn-outline-secondary mr-2" value="stay">Stay here</button>
+        <button type="submit" id="go-home" class="btn btn-primary" value="home">Go to homepage</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="editors-dialog" aria-labelledby="editors-heading">
     <form id="editors-form">
       <h2 id="editors-heading" class="h4">Manage editors</h2>

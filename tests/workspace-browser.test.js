@@ -61,6 +61,7 @@ test('create, edit, print and round-trip a named folder tree in the browser', br
         await click('#create-report-btn');
         await createReportMenu.getByRole('button',{name:type,exact:true}).click();
         assert.equal(await page.locator('.report-guidance:visible').count(),0,'The individual report editor omits report guidance');
+        assert.ok(await page.locator('#create-report-btn').isHidden());
         await field('LastName').fill(last);
         await field('FirstName').fill('Sample');
         await field('Rate').fill(rate);
@@ -119,8 +120,9 @@ test('create, edit, print and round-trip a named folder tree in the browser', br
     await checkIcon(page.locator('#database-menu'),'three-dots');
     assert.deepEqual(await page.locator('.folder-title').allTextContents(),['Root']);
     const createReport = page.getByRole('button',{name:'Create Report',exact:true});
-    await page.locator('#edit-folder-btn').press('Tab');
-    assert.ok(await createReport.evaluate(button=>button===document.activeElement),'Create Report follows Edit Folder in the toolbar');
+    await checkIcon(createReport,'file-plus');
+    await page.locator('#create-folder-btn').press('Tab');
+    assert.ok(await createReport.evaluate(button=>button===document.activeElement),'Create Report follows Create Folder in keyboard order');
     await createReport.press('Enter');
     assert.equal(await createReport.getAttribute('aria-expanded'),'true');
     await createReport.press('ArrowDown');
@@ -143,6 +145,7 @@ test('create, edit, print and round-trip a named folder tree in the browser', br
                 const center=rect=>rect.top+rect.height/2;
                 const title=bounds(sidebar.querySelector('#folders-heading'));
                 const create=bounds(sidebar.querySelector('#create-folder-btn'));
+                const report=bounds(sidebar.querySelector('#create-report-btn'));
                 const style=getComputedStyle(sidebar);
                 const insideRight=bounds(sidebar).right-parseFloat(style.borderRightWidth)-parseFloat(style.paddingRight);
                 const panel=document.querySelector('.report-workspace');
@@ -151,7 +154,8 @@ test('create, edit, print and round-trip a named folder tree in the browser', br
                 const text=document.createRange();
                 text.selectNodeContents(name);
                 const lines=[...text.getClientRects()];
-                return {leftTitleCenter:center(title)-center(create), gap:create.left-title.right, right:insideRight-create.right,
+                return {titleClear:title.bottom<=create.top || title.right<=create.left,
+                    adjacent:Math.abs(center(create)-center(report))<=1 && create.right<=report.left, right:insideRight-report.right,
                     stacked:bounds(panel).top>=bounds(sidebar).bottom, nameWraps:bounds(name).height>parseFloat(getComputedStyle(name).lineHeight)+1,
                     aligned:actions.every(rect=>Math.abs(center(rect)-center(create))<=1),
                     separated:lines.every(line=>actions.every(rect=>line.bottom<=rect.top || line.top>=rect.bottom || line.right<=rect.left)),
@@ -159,8 +163,8 @@ test('create, edit, print and round-trip a named folder tree in the browser', br
                     visible:actions.every(rect=>rect.left>=0 && rect.right<=innerWidth+1),
                     overflow:document.documentElement.scrollWidth>innerWidth};
             });
-            assert.ok(Math.abs(header.leftTitleCenter)<=1 && header.gap>=0 && Math.abs(header.right)<=1,
-                'Create Folder stays beside Folders at the right edge at '+width);
+            assert.ok(header.titleClear && header.adjacent && Math.abs(header.right)<=1,
+                'Create Report sits immediately to the right of Create Folder inside the folder sidebar at '+width);
             assert.equal(header.stacked,width<768,'Folder and report panels stack on phones at '+width);
             assert.ok(header.visible && !header.overflow,'All folder actions fit the viewport at '+width);
             if (width>=768) {
@@ -285,7 +289,7 @@ test('create, edit, print and round-trip a named folder tree in the browser', br
     await editReport.click();
     assert.equal(await reportActions.isVisible(),false);
     assert.equal(await field('Comments').inputValue(),'Synthetic Bennett report comments.');
-    // Share floats over the editor without moving its content and scrolls away with the page.
+    // The access link alert floats over the editor without moving its content and scrolls away with the page.
     for (const width of [320, 1200]) {
         await page.setViewportSize({width,height:740});
         await page.evaluate(() => window.scrollTo(0,0));
@@ -299,7 +303,7 @@ test('create, edit, print and round-trip a named folder tree in the browser', br
             'The report name starts at the left edge below the folder heading at ' + width);
         const workspaceTop = () => page.locator('#content-container').evaluate(el => el.getBoundingClientRect().top);
         const before = await workspaceTop();
-        await page.getByRole('button',{name:'Share',exact:true}).click();
+        await page.getByRole('button',{name:'Access',exact:true}).click();
         await page.getByRole('button',{name:'Access Link',exact:true}).click();
         const notice = page.locator('#warn-alert');
         const bounds = await notice.boundingBox();
@@ -523,6 +527,7 @@ test('the report list distinguishes no folder from a selected empty folder', bro
     assert.equal(await heading.innerText(),'N/A');
     assert.ok(await message.isVisible());
     assert.equal(await message.innerText(),'No folder selected. Create a folder to store reports.');
+    assert.ok(await page.locator('#create-report-btn').isDisabled());
 
     await page.locator('#create-folder-btn').click();
     await page.locator('#folder-name').fill('Replacement');

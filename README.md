@@ -28,7 +28,7 @@ NAVFITOnline's development name in parts of the codebase is NAVFIT99.
 ### Features of NAVFITOnline
 - Choose **Upload NAVFIT .accdb** under **Start Editing NAVFITs** to open a NAVFIT98A Access file.
 - With a NAVFIT open, choose **Merge .accdb** beside **Save** and select one or more files of the same edition. The server decodes and deletes each temporary upload. The browser merges the files in picker order. Folders match by name under the same parent, ignoring capitalization and surrounding spaces, including folders added by an earlier file. New branches keep their hierarchy. Imported reports receive consecutive Record IDs starting after the highest ID in the open file. Matching folders keep their settings, and the open file keeps its summary profiles and editor list. If a file fails, the alert names it and the open draft keeps its previous edits. After a successful merge, review the result and choose **Save**. The usual **Auto Summary On** rules apply when saving.
-- Create new NAVFIT database files. Use **Edit existing via UUID** to reopen one with its ID or the access URL from **Share**.
+- Create new NAVFIT database files. Use **Edit existing via UUID** to reopen one with its ID or the access URL from **Access → Access Link**.
 - **View Folders' Reports** in NAVFIT database.
 - **View and Edit Reports** in NAVFIT database.
   - **Move Reports** to different Folders (not available in NAVFIT98A)
@@ -69,7 +69,7 @@ NAVFITOnline is currently a side project that I work on in my free time. If you 
 - User authentication tokens are stored as [SHA256](https://csrc.nist.gov/csrc/media/publications/fips/180/4/final/documents/fips180-4-draft-aug2014.pdf) hashes.
 -  **Hashed user authentication tokens are stored on a publicly accessible Redis database.**
 - The login service returns a token in the URL fragment. The browser removes the fragment immediately, keeps the token in session storage, and sends it in the Authorization header. The frontend obtains the signed-in identity from the backend's `/me` endpoint.
-- Private files are associated with the 10-digit DoD ID on your CAC. CACs with the same DoD ID open the same private file list, including after renewal or a change of affiliation. In a private NAVFIT, select **Share → Manage editors** to grant or revoke access by DoD ID. Each editor can change the list and keeps their own access when saving it.
+- Private files are associated with the 10-digit DoD ID on your CAC. CACs with the same DoD ID open the same private file list, including after renewal or a change of affiliation. In a private NAVFIT, select **Access → Manage editors** to grant or revoke access by DoD ID. Each editor can change the list and keeps their own access when saving it.
 - Certificate revovation checking is turned off. 
 -  **The decision to use a publicly accessible database for storage was made to balance the cost of running the public demo server backend (navfit99-server) on Heroku.** As with all protected data, there is always the possibility of an exploit or brute force attack to decrypt data. 
 - Public and private NAVFITs expire after 28 days of inactivity. The timer starts when you create or upload a file and resets whenever you open, download, or save it.

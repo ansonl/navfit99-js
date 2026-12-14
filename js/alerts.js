@@ -32,9 +32,7 @@ function showWarnAlertWithTextWithLink(text, link) {
 	$('#copy-link-status').text('');
 }
 
-async function copyAccessLink() {
-	const input = document.getElementById('warn-link');
-	const status = document.getElementById('copy-link-status');
+async function copyAccessLink(input, status) {
 	try {
 		await navigator.clipboard.writeText(input.value);
 		status.textContent = 'Access link copied.';
@@ -56,7 +54,10 @@ $(document).ready(function() {
 	$('#error-close-btn').click(errorCloseButtonClicked);
 	$('#success-close-btn').click(successCloseButtonClicked);
 	$('#warn-close-btn').click(warnCloseButtonClicked);
-	$('#copy-link-btn').click(copyAccessLink);
+	$('#copy-link-btn').on('click', () => copyAccessLink(
+		document.getElementById('warn-link'), document.getElementById('copy-link-status')));
+	$('#copy-leave-file-url').on('click', () => copyAccessLink(
+		document.getElementById('leave-file-url'), document.getElementById('leave-file-copy-status')));
 
 	$('#textarea-close-btn').click(textAreaCloseButtonClicked);
 });

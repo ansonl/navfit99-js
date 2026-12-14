@@ -23,7 +23,7 @@ test('two signed-in editors replace a private roster, recover from a conflict an
     }
     async function openRoster(page) {
         await revealNavAction(page, '#share-menu');
-        const trigger = page.getByRole('button', {name: 'Share', exact: true});
+        const trigger = page.getByRole('button', {name: 'Access', exact: true});
         await trigger.click();
         const options = page.locator('#share-actions');
         assert.deepEqual((await options.getByRole('button').allInnerTexts()).map(label => label.trim()),
@@ -110,7 +110,7 @@ test('two signed-in editors replace a private roster, recover from a conflict an
     files.add(publicFile.StatusData);
     await owner.goto(new URL('/file.html?fileUUID=' + publicFile.StatusData, api).href);
     await owner.getByRole('button', {name: 'Root', exact: true}).waitFor();
-    await owner.getByRole('button', {name: 'Share', exact: true}).click();
+    await owner.getByRole('button', {name: 'Access', exact: true}).click();
     const publicOptions = owner.locator('#share-actions');
     assert.deepEqual((await publicOptions.getByRole('button').allInnerTexts()).map(label => label.trim()), ['Access Link'],
         'A signed-in visitor can share a public link and cannot manage editors');

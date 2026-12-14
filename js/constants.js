@@ -26,7 +26,7 @@ var frontendFileHandler = '/file.html';
 //UI storage var
 var disclaimerKey = 'disclaimer';
 var fileOpenErrorKey = 'fileOpenError';
-var invalidFileIDMessage = 'Invalid NAVFIT ID. Enter a 36-character ID with hyphens or paste the complete access URL from Share.';
+var invalidFileIDMessage = 'Invalid NAVFIT ID. Enter a 36-character ID with hyphens or paste the complete access URL from Access > Access Link.';
 
 
 //EditScopeEnum constant values are offset by 1, minus 1 when using them
