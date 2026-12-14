@@ -41,8 +41,7 @@ NAVFITOnline's development name in parts of the codebase is NAVFIT99.
 - Move Folders to different Folders. 
 
 ### Security of NAVFIT Online public demo site [https://navfit99.github.io](https://navfit99.github.io)
-- NAVFIT data is encrypted using [AES](https://en.wikipedia.org/wiki/Advanced_Encryption_Standard) and a 128 bit secret key kept on the server as an environment variable. 
-- **Encrypted NAVFIT data are stored on a publicly accessible Redis database.**
+- NAVFIT data is encrypted using [AES](https://en.wikipedia.org/wiki/Advanced_Encryption_Standard) and a 128 bit secret key kept on the server as an environment variable. Encrypted NAVFIT data are stored on an internet connected database.
 - User authentication tokens are stored as [SHA256](https://csrc.nist.gov/csrc/media/publications/fips/180/4/final/documents/fips180-4-draft-aug2014.pdf) hashes.
 - **Hashed user authentication tokens are stored on a Redis database and expire after 12 hours.**
 - Private files are associated with the 10-digit DoD ID on your CAC. Your CAC DoD ID lets you view a private list of NAVFITs that you have created or uploaded. In a private NAVFIT that you created or uploaded after logging in with CAC, select **Access → Manage editors** to grant or revoke access to other CAC authenticated users by DoD ID. Each editor can change the list and keeps their own access when saving it.
