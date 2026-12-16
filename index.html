@@ -8,6 +8,12 @@
 	<meta name="author" content="Anson Liu">
 	<meta name="description" content="View and edit Navy FITREPs, CHIEFEVALs, and EVALs. Merge multiple .accdb files, delegate access to CAC authenticated users, and print report previews in PDF.">
 	<link rel="canonical" href="https://navfit99.github.io/">
+	<script>
+		if (window.location.hostname === 'ansonliu.com' &&
+		    /^\/navfit99-js\/(?:index\.html)?$/.test(window.location.pathname)) {
+			window.location.replace('https://navfit99.github.io/' + window.location.search + window.location.hash);
+		}
+	</script>
 	<link rel="icon" type="image/png" sizes="64x64" href="assets/img/navfit99-64.png">
 
 	<meta property="og:type" content="website">
